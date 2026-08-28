@@ -1,0 +1,183 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>CSI-2389 Campaign Loop</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    body { margin: 0; background: #101418; color: #e9edf0; font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+    .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+  </style>
+</head>
+<body>
+<div style="max-width: 1040px; margin: 0 auto; padding: 28px 20px">
+  <div class="mono" style="font-size: 13px; letter-spacing: 0.14em; color: #4cd57e; margin-bottom: 16px">CSI-2389 CAMPAIGN LOOP · FROM THE DESIGN DOC · 2026-08-23</div>
+  <svg viewBox="0 0 1000 1650" style="width: 100%" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans, sans-serif">
+    <defs>
+      <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#7f8b94"/>
+      </marker>
+      <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#4cd57e"/>
+      </marker>
+    </defs>
+
+    <!-- S0 -->
+    <polygon points="330,18 460,60 330,102 200,60" fill="#171d23" stroke="#2a333c"/>
+    <text x="330" y="55" text-anchor="middle" font-size="14" fill="#dfe6ea">Step 0: splitter</text>
+    <text x="330" y="73" text-anchor="middle" font-size="14" fill="#dfe6ea">tooling exists?</text>
+
+    <!-- B0 -->
+    <line x1="460" y1="60" x2="556" y2="60" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+    <text x="475" y="50" class="mono" font-family="IBM Plex Mono" font-size="11" fill="#9aa5ad">no</text>
+    <rect x="560" y="28" width="420" height="64" rx="8" fill="#171d23" stroke="#2a333c"/>
+    <text x="770" y="53" text-anchor="middle" font-size="14" fill="#dfe6ea">Splitter is the campaign's first ticket. Grok builds it</text>
+    <text x="770" y="73" text-anchor="middle" font-size="14" fill="#dfe6ea">on a ticket branch, same verify, review, merge path</text>
+    <path d="M 770 92 V 200 H 484" fill="none" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+
+    <line x1="330" y1="102" x2="330" y2="166" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+    <text x="340" y="140" font-family="IBM Plex Mono" font-size="11" fill="#9aa5ad">yes</text>
+
+    <!-- P -->
+    <rect x="180" y="170" width="300" height="60" rx="8" fill="#171d23" stroke="#2a333c"/>
+    <text x="330" y="195" text-anchor="middle" font-size="14" fill="#dfe6ea">PICK: Fable ranks failing scenarios by</text>
+    <text x="330" y="215" text-anchor="middle" font-size="14" fill="#dfe6ea">blocked-count behind them, takes the top</text>
+
+    <line x1="330" y1="230" x2="330" y2="266" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+
+    <!-- T -->
+    <rect x="180" y="270" width="300" height="60" rx="8" fill="#171d23" stroke="#2a333c"/>
+    <text x="330" y="295" text-anchor="middle" font-size="14" fill="#dfe6ea">Jira seat files the ticket under</text>
+    <text x="330" y="315" text-anchor="middle" font-size="14" fill="#dfe6ea">CSI-2389, reads it back</text>
+
+    <line x1="330" y1="330" x2="330" y2="373" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+
+    <!-- C -->
+    <polygon points="330,377 445,425 330,473 215,425" fill="#171d23" stroke="#2a333c"/>
+    <text x="330" y="420" text-anchor="middle" font-size="14" fill="#dfe6ea">CLASSIFY, Fable rules:</text>
+    <text x="330" y="438" text-anchor="middle" font-size="14" fill="#dfe6ea">why does it fail?</text>
+
+    <!-- I -->
+    <line x1="445" y1="425" x2="556" y2="425" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+    <text x="465" y="415" font-family="IBM Plex Mono" font-size="11" fill="#9aa5ad">unclear</text>
+    <rect x="560" y="395" width="300" height="60" rx="8" fill="#171d23" stroke="#2a333c"/>
+    <text x="710" y="420" text-anchor="middle" font-size="14" fill="#dfe6ea">Sol investigates</text>
+    <text x="710" y="440" text-anchor="middle" font-size="14" fill="#dfe6ea">the root cause</text>
+    <path d="M 710 395 V 360 H 330 V 372" fill="none" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+
+    <!-- branch split -->
+    <path d="M 330 473 V 500 H 140 V 536" fill="none" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+    <text x="60" y="492" font-family="IBM Plex Mono" font-size="11" fill="#9aa5ad">product bug</text>
+    <path d="M 330 473 V 500 H 460 V 536" fill="none" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+    <text x="395" y="528" font-family="IBM Plex Mono" font-size="11" fill="#9aa5ad">test bug</text>
+    <path d="M 330 473 V 500 H 830 V 536" fill="none" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+    <text x="845" y="522" font-family="IBM Plex Mono" font-size="11" fill="#9aa5ad">product fix now</text>
+
+    <!-- Q / F / PF -->
+    <rect x="40" y="540" width="250" height="72" rx="8" fill="#171d23" stroke="#2a333c"/>
+    <text x="165" y="562" text-anchor="middle" font-size="13.5" fill="#dfe6ea">QUARANTINE: Grok adds tagged</text>
+    <text x="165" y="580" text-anchor="middle" font-size="13.5" fill="#dfe6ea">test.fixme on ticket branch;</text>
+    <text x="165" y="598" text-anchor="middle" font-size="13.5" fill="#dfe6ea">Jira seat files the product bug</text>
+
+    <rect x="330" y="540" width="260" height="72" rx="8" fill="#171d23" stroke="#2a333c"/>
+    <text x="460" y="568" text-anchor="middle" font-size="13.5" fill="#dfe6ea">FIX: Grok implements on a</text>
+    <text x="460" y="588" text-anchor="middle" font-size="13.5" fill="#dfe6ea">ticket branch cut from epic</text>
+
+    <rect x="700" y="540" width="260" height="72" rx="8" fill="#171d23" stroke="#2a333c"/>
+    <text x="830" y="568" text-anchor="middle" font-size="13.5" fill="#dfe6ea">FIX: Opus implements the product</text>
+    <text x="830" y="588" text-anchor="middle" font-size="13.5" fill="#dfe6ea">change on a ticket branch</text>
+
+    <!-- V1 / V2 -->
+    <path d="M 165 612 V 692 H 166" fill="none" stroke="#7f8b94" stroke-width="1.5"/>
+    <line x1="150" y1="692" x2="166" y2="692" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+    <line x1="460" y1="612" x2="460" y2="656" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+    <rect x="170" y="660" width="320" height="64" rx="8" fill="#171d23" stroke="#2a333c"/>
+    <text x="330" y="685" text-anchor="middle" font-size="14" fill="#dfe6ea">VERIFY test-only: Luna dispatches E2E,</text>
+    <text x="330" y="705" text-anchor="middle" font-size="14" fill="#dfe6ea">ref = ticket branch, qa + demo</text>
+
+    <line x1="830" y1="612" x2="830" y2="656" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+    <rect x="700" y="660" width="260" height="64" rx="8" fill="#171d23" stroke="#2a333c"/>
+    <text x="830" y="685" text-anchor="middle" font-size="14" fill="#dfe6ea">VERIFY product: PR preview</text>
+    <text x="830" y="705" text-anchor="middle" font-size="14" fill="#dfe6ea">plus dispatch with base_url</text>
+
+    <!-- RV -->
+    <path d="M 330 724 V 810 H 396" fill="none" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+    <path d="M 830 724 V 810 H 744" fill="none" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+    <rect x="400" y="780" width="340" height="60" rx="8" fill="#171d23" stroke="#2a333c"/>
+    <text x="570" y="816" text-anchor="middle" font-size="14" fill="#dfe6ea">Sol adversarial review</text>
+
+    <line x1="570" y1="840" x2="570" y2="864" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+
+    <!-- J -->
+    <polygon points="570,868 670,910 570,952 470,910" fill="#171d23" stroke="#2a333c"/>
+    <text x="570" y="915" text-anchor="middle" font-size="14" fill="#dfe6ea">Fable: meets bar?</text>
+
+    <!-- E -->
+    <line x1="470" y1="910" x2="324" y2="910" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+    <text x="440" y="900" font-family="IBM Plex Mono" font-size="11" fill="#9aa5ad">no</text>
+    <rect x="60" y="880" width="260" height="64" rx="8" fill="#171d23" stroke="#2a333c"/>
+    <text x="190" y="905" text-anchor="middle" font-size="13.5" fill="#dfe6ea">Worker revises or escalates per</text>
+    <text x="190" y="925" text-anchor="middle" font-size="13.5" fill="#dfe6ea">model table, re-runs VERIFY</text>
+    <path d="M 190 880 V 795 H 396" fill="none" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+
+    <line x1="570" y1="952" x2="570" y2="971" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+    <text x="580" y="967" font-family="IBM Plex Mono" font-size="11" fill="#9aa5ad">yes</text>
+
+    <!-- G -->
+    <polygon points="570,975 680,1020 570,1065 460,1020" fill="#171d23" stroke="#2a333c"/>
+    <text x="570" y="1015" text-anchor="middle" font-size="14" fill="#dfe6ea">PR review bot 5/5?</text>
+    <text x="570" y="1033" text-anchor="middle" font-size="14" fill="#dfe6ea">Luna babysits the score</text>
+    <path d="M 460 1020 H 250 V 948" fill="none" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+    <text x="430" y="1010" font-family="IBM Plex Mono" font-size="11" fill="#9aa5ad">no</text>
+
+    <line x1="570" y1="1065" x2="570" y2="1090" stroke="#4cd57e" stroke-width="1.5" marker-end="url(#ag)"/>
+    <text x="580" y="1086" font-family="IBM Plex Mono" font-size="11" fill="#4cd57e">yes</text>
+
+    <!-- M -->
+    <rect x="400" y="1094" width="340" height="72" rx="8" fill="#171d23" stroke="#2a333c"/>
+    <text x="570" y="1120" text-anchor="middle" font-size="14" fill="#dfe6ea">MERGE: Fable merges the ticket PR to epic.</text>
+    <text x="570" y="1140" text-anchor="middle" font-size="14" fill="#dfe6ea">Epic-scoped only; epic to main stays Michael's</text>
+
+    <line x1="570" y1="1166" x2="570" y2="1190" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+
+    <!-- R -->
+    <rect x="400" y="1194" width="340" height="64" rx="8" fill="#171d23" stroke="#2a333c"/>
+    <text x="570" y="1219" text-anchor="middle" font-size="14" fill="#dfe6ea">RE-MEASURE: dispatch ref = epic with base_url =</text>
+    <text x="570" y="1239" text-anchor="middle" font-size="14" fill="#dfe6ea">campaign PR preview; run the report library</text>
+
+    <line x1="570" y1="1258" x2="570" y2="1278" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+
+    <!-- SN -->
+    <rect x="400" y="1282" width="340" height="64" rx="8" fill="#171d23" stroke="#2a333c"/>
+    <text x="570" y="1307" text-anchor="middle" font-size="14" fill="#dfe6ea">SNAPSHOT: Fable judges the numbers; Jira seat</text>
+    <text x="570" y="1327" text-anchor="middle" font-size="14" fill="#dfe6ea">posts the CSI-2389 comment, same fields</text>
+
+    <line x1="570" y1="1346" x2="570" y2="1366" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+
+    <!-- U -->
+    <rect x="400" y="1370" width="340" height="64" rx="8" fill="#171d23" stroke="#2a333c"/>
+    <text x="570" y="1395" text-anchor="middle" font-size="14" fill="#dfe6ea">Luna: un-quarantine eligibility check.</text>
+    <text x="570" y="1415" text-anchor="middle" font-size="14" fill="#dfe6ea">Eligible scenario becomes a new pick</text>
+
+    <line x1="570" y1="1434" x2="570" y2="1440" stroke="#7f8b94" stroke-width="1.5" marker-end="url(#a)"/>
+
+    <!-- D -->
+    <polygon points="570,1444 700,1490 570,1536 440,1490" fill="#171d23" stroke="#2a333c"/>
+    <text x="570" y="1483" text-anchor="middle" font-size="14" fill="#dfe6ea">Zero blocked, zero failed, both envs,</text>
+    <text x="570" y="1501" text-anchor="middle" font-size="14" fill="#dfe6ea">excluding quarantine and expected-red?</text>
+
+    <path d="M 440 1490 H 15 V 200 H 176" fill="none" stroke="#7f8b94" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#a)"/>
+    <text x="408" y="1480" font-family="IBM Plex Mono" font-size="11" fill="#9aa5ad">no</text>
+    <text x="28" y="1478" font-family="IBM Plex Mono" font-size="11" fill="#9aa5ad">next pick</text>
+
+    <line x1="570" y1="1536" x2="570" y2="1560" stroke="#4cd57e" stroke-width="1.5" marker-end="url(#ag)"/>
+    <text x="580" y="1556" font-family="IBM Plex Mono" font-size="11" fill="#4cd57e">yes</text>
+
+    <!-- END -->
+    <rect x="400" y="1564" width="340" height="64" rx="8" fill="#14241a" stroke="#4cd57e"/>
+    <text x="570" y="1589" text-anchor="middle" font-size="14" fill="#dfe6ea">END: epic to main, external redeploy, closing</text>
+    <text x="570" y="1609" text-anchor="middle" font-size="14" fill="#dfe6ea">nightly on main shows zero failed, zero blocked</text>
+  </svg>
+</div>
+</body>
+</html>
