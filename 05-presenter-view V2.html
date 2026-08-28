@@ -162,7 +162,7 @@ body{
   <div class="reader">
     <div class="slide-head">
       <span class="badge-act" id="badgeAct">Problem</span>
-      <span class="slide-no" id="slideNo">Slide 01 / 13</span>
+      <span class="slide-no" id="slideNo">Slide 01 / 14</span>
     </div>
     <div class="onscreen"><span class="lbl">On screen</span><span class="txt" id="onscreen"></span></div>
     <div class="talk" id="talk"></div>
@@ -207,23 +207,25 @@ const SLIDES=[
   talk:`"And it won't hold still. Release a blocker and the scenario behind it finally runs, often red too, a failure that was <em>invisible</em> while it sat in the queue. There's no fixed backlog to burn down; the set is unknowable until you act on it. <strong>Non-stationary.</strong> That's the whole problem in one line: the goal is releasing hostage coverage, the target reshapes after every fix, and nobody wants to run that loop by hand every night."`},
  {n:4,act:'Why',title:"The usual moves don't touch it",bridge:"Here's the idea.",
   talk:`"You've tried the obvious moves and they don't touch this. Delete the flaky ones? These aren't flaky, they're <em>deterministically</em> blocked, so the fix is real work. Drop serial mode? The dependencies are real; you can't always parallelise out of shared state. Batch-fix the list? There is no stable list. You already know the tax, most red is lying, and it compounds into a suite nobody trusts. <strong>What's different here is it resists batching. It wants a loop, not a sprint.</strong>"`},
- {n:5,act:'What',title:'Loop engineering',
+ {n:5,act:'What',title:'Loop engineering',bridge:"Which is not the same as drawing a graph.",
   talk:`"Loop engineering. Write the procedure down once, a declarative doc that says what to do at any step, and run that doc as a loop. The line that matters: <strong>the document isn't a description of the process, it is the process.</strong> Change the loop, you change the doc first. It's a document-in-context, not a framework graph, so there's nothing to keep in sync and the whole loop is legible in one file. Simple until simple provably fails."`},
- {n:6,act:'What',title:'Pick the number that matches the goal',
+ {n:6,act:'What',title:'Layers, not rivals',
+  talk:`"They are layers, not rivals. <strong>Loop engineering is how one agent gets good. Graph engineering is how many steps get wired together.</strong> A loop is a graph with one node and an edge back to itself. In a loop you design the cycle, the verifier, and the stop, and the agent picks the path. In a graph you design the topology, and you pick who runs when — each node still has its own loop. The stack is prompt, context, harness, <em>loop</em>, graph. Start with a loop. Most jobs are one job. Escalate only when the work is no longer one job: specialists, real parallelism, a human gate, crash and resume. If the <em>answer</em> is wrong, fix the loop. If the <em>workflow</em> is wrong, that's the graph. Don't graph a coding agent because graphs are fashionable."`},
+ {n:7,act:'What',title:'Pick the number that matches the goal',
   talk:`"First decision, the one people skip: pick the number that matches the goal. Failures-fixed is the obvious one, and it's drivable while real coverage stays dark. The right number is <strong>blocked scenarios released</strong>, and it pays off twice: it defines done, <em>and</em> it drives ordering, for free. Get it wrong and the loop efficiently produces the wrong thing."`},
- {n:7,act:'What',title:'One judge. Workers priced to the job.',
+ {n:8,act:'What',title:'One judge. Workers priced to the job.',
   talk:`"One judge, workers priced to the job. The orchestrator picks, classifies, judges, decides done, and <em>never implements</em>. A cheap mechanical worker does the bulk of the fixes. A reviewer runs adversarial critique on everything. An expensive taste worker, used sparingly, takes the user-facing fixes. The cheapest tier is a watcher that just polls runs and downloads results. And a human for the consequential calls and the merge to main. <strong>Most of the labour is cheap labour.</strong> Expensive model on watching is waste; cheap model on taste is failure."`},
- {n:8,act:'What',title:'Three independent gates. Nothing exotic.',bridge:"Now watch it run.",
+ {n:9,act:'What',title:'Three independent gates. Nothing exotic.',bridge:"Now watch it run.",
   talk:`"Nothing merges until it clears three independent gates: verify against a realistic target, an adversarial review by someone other than the author, and an objective five-out-of-five score. Three gates, three different failure modes. And none of the shape is exotic: <strong>orchestrator-workers, evaluator-optimizer, human-in-the-loop, composed.</strong> The engineering is the composition around the metric, not a new pattern."`},
- {n:9,act:'How',title:'The loop, whole',
+ {n:10,act:'How',title:'The loop, whole',
   talk:`<span class="sd">(Trace the ring with your hand as you talk.)</span> "The whole loop. Pick the failure blocking the most scenarios. Classify why it fails. Fix it, or quarantine what's product-blocked. Verify, review adversarially, gate at five-out-of-five, merge to the epic branch. Re-measure, snapshot, ask if we're done, and if not, the next pick comes from the fresh board. The centre label is the point: <strong>re-ranked every cycle.</strong> And before any of it, Step 0: build the splitter that separates serial-blocked scenarios from deliberate skips. No instrument, no metric, no ordering."`},
- {n:10,act:'How',title:"Contain what you can't fix. Re-rank what you can't plan.",
+ {n:11,act:'How',title:"Contain what you can't fix. Re-rank what you can't plan.",
   talk:`"Two moves worth calling out. Contain: when a scenario is blocked by a product bug you're not fixing now, quarantine it with a tagged marker. Releasing the file is this cycle's fix, and the quarantined count sits in every snapshot so the debt can't hide. Done means <em>fixed or tracked</em>, never all-green. Re-rank: re-measure on every merge, and the next pick comes from the new board. The reshaping we complained about at the start stops being the enemy. <strong>It becomes the mechanism.</strong>"`},
- {n:11,act:'How',title:'Blocked: 33 → 0',bridge:"So what do you take home?",
+ {n:12,act:'How',title:'Blocked: 33 → 0',bridge:"So what do you take home?",
   talk:`<span class="sd">(Let the chart land.)</span> "The results. Blocked scenarios: 33, 16, 9, 8, 5, 0, over six cycles. Fifteen tickets, final suite 148 pass, zero fail, zero blocked, two quarantined and tracked. That first drop, 33 to 16, is the greedy ordering earning its keep. And the extra gate paid for itself: the adversarial pass caught a render-tree bug and a cross-PR interaction that <strong>eighteen rounds of the same automated reviewer had missed.</strong> Same reviewer more times is not the same as a different reviewer once."`},
- {n:12,act:'Close',title:'A template, not a one-off',
+ {n:13,act:'Close',title:'A template, not a one-off',
   talk:`"The campaign was about tests. The <em>shape</em> isn't. Use this when the backlog rearranges as you act on it, when you can define good enough, and when nobody wants to run it by hand. Don't when the list is fixed and plannable, when done is undefinable, when the work is novel judgment, or when one agent already clears it. The recipe is the whole talk in a line: <strong>right metric, procedure written once, a judge that never implements, workers priced to the job, independent gates, a human at the edges, and every scar turned into a rule.</strong>"`},
- {n:13,act:'Close',title:'The suite is green. The loop is reusable.',
+ {n:14,act:'Close',title:'The suite is green. The loop is reusable.',
   talk:`"The suite is green, the loop is reusable, and it's all written down. Where does this shape show up in your world, the reshaping backlog nobody wants to grind by hand?"`}
 ];
 
@@ -241,6 +243,7 @@ const QA=[
  {q:"What did it cost in compute or tokens?",a:"The lever is cost-to-capability matching. The high-volume work, watching and polling and downloading, runs on the cheapest tier; the expensive reasoning is a small minority of calls. I don't have a clean dollar figure, but the whole roster design is a cost-control decision, not just a quality one."},
  {q:"Why not just fix the flaky tests, or drop serial mode?",a:"Different problem. Flakiness is non-determinism; this was about clearing blocked coverage, which is deterministic. And serial mode is often there because scenarios genuinely depend on each other, so you can't always parallelise it away. This clears the debt either way."},
  {q:"How is this different from Dependabot or existing auto-fixers?",a:"Those handle fixed, low-context, plannable tasks. This handles a reshaping, high-context loop that needs classification and judgment at each step. The judgment and the re-ranking are the difference."},
+ {q:"Isn't this just LangGraph / shouldn't you have drawn a graph?",a:"A loop is a graph with one node and an edge back to itself. Graph engineering is what you reach for when the work is no longer one job: specialists, real parallelism, a human gate, crash/resume. This campaign was one job with a stop rule and independent evidence, so it stayed a loop. Multi-agent graphs often hurt sequential reasoning and help parallelizable work. Don't graph a coding agent because graphs are fashionable. Wrong answer, fix the loop. Wrong workflow, that's the graph."},
  {q:"Doesn't the human become the bottleneck?",a:"The human only touches consequential decisions and the final merge to main. Everything else runs continuously. The human is an approver at the edges, not a step in every cycle."},
  {q:"What breaks first if you scale this up?",a:"Two known failure modes: the orchestrator's context overflows when you fan out to many workers, and cost explodes because it calls on top of every worker call. Mitigations are baked in: a single orchestrator, cheap workers, bounded budgets. But that's where I'd watch."},
  {q:"How do you know quarantines aren't just hiding problems?",a:"Every quarantine is tagged to the product ticket that owns it, counted in every snapshot, and eligible to rejoin the moment its fix ships. The debt is itemised and visible. Done means fixed or tracked, never hidden."},

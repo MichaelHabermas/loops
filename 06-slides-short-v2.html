@@ -96,6 +96,16 @@ body::before{
 .patterns-strip{margin-top:1.6rem;font-family:'IBM Plex Mono',monospace;font-size:.9rem;color:var(--ink-dim);letter-spacing:.02em;line-height:1.7}
 .patterns-strip b{color:var(--signal);font-weight:500}
 
+.quote.compact{font-size:clamp(1.2rem,2.3vw,1.75rem);margin-top:.85rem}
+.cmp{display:grid;grid-template-columns:8.6rem 1fr 1fr;gap:0;margin-top:1.15rem;border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--panel)}
+.cmp div{padding:10px 16px;font-size:.9rem;line-height:1.38;color:var(--ink-dim);border-top:1px solid var(--line-soft)}
+.cmp .ch{font-family:'IBM Plex Mono',monospace;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint);border-top:none;background:var(--bg-2)}
+.cmp .ch.loop{color:var(--signal)}
+.cmp .ch.graph{color:var(--quarantine)}
+.cmp .cl{font-family:'IBM Plex Mono',monospace;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint)}
+.cmp .cv{color:var(--ink);font-size:.92rem}
+.cmp .row-a{background:color-mix(in srgb,var(--bg-2) 55%,transparent)}
+
 .loopwrap{display:grid;grid-template-columns:1.05fr .95fr;gap:34px;align-items:center;margin-top:.4rem}
 .loopsvg{width:100%;height:auto;max-height:64vh}
 .node circle{fill:var(--panel-2);stroke:var(--signal);stroke-width:1.6}
@@ -151,6 +161,9 @@ body::before{
   .loopwrap{grid-template-columns:1fr}
   .role{grid-template-columns:1fr;gap:5px}.role .rcost{text-align:left}
   .gate::after{content:""}.help{display:none}
+  .cmp{grid-template-columns:1fr}
+  .cmp .ch:first-child{display:none}
+  .cmp .cl{padding-top:11px;border-top:1px solid var(--line)}
 }
 @media (prefers-reduced-motion:reduce){
   .slide.is-active .anim{animation:none}
@@ -245,7 +258,35 @@ body::before{
     </div>
   </section>
 
-  <!-- 6 · the metric -->
+  <!-- 6 · loop vs graph -->
+  <section class="slide" data-section="What">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>The approach · layers</div>
+      <h2 class="title anim d1">Layers, not rivals</h2>
+      <p class="lead tight anim d2">Loop engineering is how <strong>one</strong> agent gets good. Graph engineering is how <strong>many</strong> steps get wired together.</p>
+      <p class="quote compact anim d3">A loop is a graph with one node and an edge back to itself.</p>
+      <div class="cmp anim d3">
+        <div class="ch"></div>
+        <div class="ch loop">Loop · quality</div>
+        <div class="ch graph">Graph · coordination</div>
+        <div class="cl">You design</div>
+        <div class="cv">Cycle + verifier + stop</div>
+        <div class="cv">Topology + routing. Each node still loops.</div>
+        <div class="cl row-a">Path</div>
+        <div class="cv row-a">The agent picks it</div>
+        <div class="cv row-a">You pick who runs when</div>
+        <div class="cl">Reach for it</div>
+        <div class="cv">The <em>answer</em> is wrong</div>
+        <div class="cv">The <em>workflow</em> is wrong</div>
+        <div class="cl row-a">Fails when</div>
+        <div class="cv row-a">No evidence, no stop</div>
+        <div class="cv row-a">Fake edges — a pretty org chart</div>
+      </div>
+      <p class="kicker anim d4">prompt → context → harness → <span class="hl-signal">loop</span> → graph. Start with a loop. Escalate only when the work is no longer one job: specialists, real parallelism, a human gate, crash/resume. Don't graph a coding agent because graphs are fashionable.</p>
+    </div>
+  </section>
+
+  <!-- 7 · the metric -->
   <section class="slide" data-section="What">
     <div class="slide-inner">
       <div class="eyebrow anim"><span class="tick"></span>The approach · the metric</div>
@@ -258,7 +299,7 @@ body::before{
     </div>
   </section>
 
-  <!-- 7 · the cast -->
+  <!-- 8 · the cast -->
   <section class="slide" data-section="What">
     <div class="slide-inner">
       <div class="eyebrow anim"><span class="tick"></span>The approach · the cast</div>
@@ -275,7 +316,7 @@ body::before{
     </div>
   </section>
 
-  <!-- 8 · gates + patterns -->
+  <!-- 9 · gates + patterns -->
   <section class="slide" data-section="What">
     <div class="slide-inner">
       <div class="eyebrow anim"><span class="tick"></span>The approach · the gates</div>
@@ -291,7 +332,7 @@ body::before{
 
   <!-- ===== HOW ===== -->
 
-  <!-- 9 · the loop, whole (signature) -->
+  <!-- 10 · the loop, whole (signature) -->
   <section class="slide" data-section="How">
     <div class="slide-inner">
       <div class="eyebrow anim"><span class="tick"></span>How it runs · the loop</div>
@@ -331,7 +372,7 @@ body::before{
     </div>
   </section>
 
-  <!-- 10 · contain + re-rank -->
+  <!-- 11 · contain + re-rank -->
   <section class="slide" data-section="How">
     <div class="slide-inner">
       <div class="eyebrow anim"><span class="tick"></span>How it runs · two moves</div>
@@ -398,7 +439,7 @@ body::before{
     <span class="act" data-act="What">What</span><span class="sep">/</span>
     <span class="act" data-act="How">How</span>
   </div>
-  <div class="counter" id="counter">01 / 13</div>
+  <div class="counter" id="counter">01 / 14</div>
 </div>
 
 <script>
