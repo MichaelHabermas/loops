@@ -35,23 +35,23 @@ Repeatable agent loop for clearing nightly Playwright E2E failures. The campaign
 
 ## Agent roster — who does what
 
-Fable is **orchestrator and judge only**. Fable never implements, measures, or babysits. Everything else is subagents.
+The orchestrator is **judge only**. It never implements, measures, or babysits. Everything else is subagents.
 
-**Merge authority (amended 2026-08-23, granted by Michael):** Fable merges **ticket PRs into the epic branch** — only PRs belonging to this epic, and only after all three gates pass (verification, Sol review, PR bot 5/5). The campaign PR (epic→main) and anything else touching `main` remain **Michael's merge**. Fable stops the loop only for genuine questions or consequential decisions it is unsure of (product behavior changes beyond test hooks, schema migrations — always Michael, unanticipated quarantines, campaign closure).
+**Merge authority (amended 2026-08-23, granted by Michael):** The orchestrator merges **ticket PRs into the epic branch** — only PRs belonging to this epic, and only after all three gates pass (verification, reviewer, PR bot 5/5). The campaign PR (epic→main) and anything else touching `main` remain **Michael's merge**. The orchestrator stops the loop only for genuine questions or consequential decisions it is unsure of (product behavior changes beyond test hooks, schema migrations — always Michael, unanticipated quarantines, campaign closure).
 
 | Agent | Effort | Role in the loop |
 | --- | --- | --- |
 | **Michael** | — | Merges the campaign PR (epic→main) and anything touching `main`; rules on consequential decisions the loop surfaces. |
-| **Fable 5** (main session, the only Fable) | — | Pick next target, rule test-bug vs product-bug, review worker output, judge snapshots, **merge gated ticket PRs into the epic branch** (authority granted 2026-08-23), maintain this note. |
-| **grok-4.6** | medium | Mechanical implementation: test fixes, the Step-0 splitter tooling, measurement script runs. |
-| **gpt-5.6-sol** | medium | Code review of every fix before merge (`/codex:adversarial-review`); root-cause investigation when a failure's cause is unclear. |
-| **opus-5** | high | Escalation when Grok output misses the bar; product-side (user-facing) fixes; harness-internal subagent work needing taste. |
-| **gpt-5.6-luna** | xhigh | All low-outcome watcher/babysitter work: poll dispatched runs, download result shards, check qa/demo deploy catch-up, un-quarantine eligibility checks, PR status checks. |
-| **claude-work seat** (sonnet-5) | medium | **Named exception.** Company-tool gateway (Jira/Slack/Confluence identity gate); this loop uses it only for Jira — file tickets, post snapshot comments, read-backs. Identity gate, not a model choice: no other agent can reach Cloudastructure Jira. Accepted 2026-08-23 over bumping the seat's model. |
+| **Orchestrator** (main session) | — | Pick next target, rule test-bug vs product-bug, review worker output, judge snapshots, **merge gated ticket PRs into the epic branch** (authority granted 2026-08-23), maintain this note. |
+| **Mechanical worker** | medium | Mechanical implementation: test fixes, the Step-0 splitter tooling, measurement script runs. |
+| **Reviewer** | medium | Code review of every fix before merge (adversarial review); root-cause investigation when a failure's cause is unclear. |
+| **Escalation / taste** | high | Escalation when the mechanical worker misses the bar; product-side (user-facing) fixes; harness-internal subagent work needing taste. |
+| **Watcher** | xhigh | All low-outcome watcher/babysitter work: poll dispatched runs, download result shards, check qa/demo deploy catch-up, un-quarantine eligibility checks, PR status checks. |
+| **Tool gateway** | medium | Company-tool gateway (Jira/Slack/Confluence identity gate); this loop uses it only for Jira — file tickets, post snapshot comments, read-backs. Identity gate: no other agent can reach Cloudastructure Jira. |
 
 ## Step 0 — build the splitter (once, first ticket)
 
-The report's `skipped` bucket mixes deliberate `test.skip()` with serial-blocked scenarios. Only the second is the campaign's target. Discriminator (validated against real 2026-08-22/23 shard artifacts, CSI-2392 — the earlier `duration == 0` hypothesis was **false**): a serial-blocked spec has every test `status: 'skipped'` with `expectedStatus: 'passed'` and no `skip` annotation, after a failed spec earlier in the same file; a deliberate `test.skip()` has `expectedStatus: 'skipped'` plus a `skip` annotation. Extend the measurement flow (repo's `nightly-report.lib.mjs` summariser) to report **blocked** and **deliberate-skip** separately, plus blocked-count-behind-each-failure per serial file (feeds the ordering heuristic). Builder: Grok. Reviewer: Sol. Without this, neither the metric nor the ordering exists.
+The report's `skipped` bucket mixes deliberate `test.skip()` with serial-blocked scenarios. Only the second is the campaign's target. Discriminator (validated against real 2026-08-22/23 shard artifacts, CSI-2392 — the earlier `duration == 0` hypothesis was **false**): a serial-blocked spec has every test `status: 'skipped'` with `expectedStatus: 'passed'` and no `skip` annotation, after a failed spec earlier in the same file; a deliberate `test.skip()` has `expectedStatus: 'skipped'` plus a `skip` annotation. Extend the measurement flow (repo's `nightly-report.lib.mjs` summariser) to report **blocked** and **deliberate-skip** separately, plus blocked-count-behind-each-failure per serial file (feeds the ordering heuristic). Without this, neither the metric nor the ordering exists.
 
 Step 0 is not special-cased: it is filed as the campaign's first ticket under CSI-2389 and goes through the same ticket-branch → verify → review → merge-to-epic path as any fix. Its merge is followed by the campaign's first measured snapshot, which becomes the ranked list the first PICK draws from.
 
@@ -59,29 +59,29 @@ Step 0 is not special-cased: it is filed as the campaign's first ticket under CS
 
 ```mermaid
 flowchart TD
-    S0[Step 0: splitter tooling exists?] -->|no| B0[Splitter is the campaign's first ticket —<br/>Grok builds on ticket branch, same<br/>verify→review→merge path as any fix]
+    S0[Step 0: splitter tooling exists?] -->|no| B0[Splitter is the campaign's first ticket —<br/>mechanical worker builds on ticket branch, same<br/>verify→review→merge path as any fix]
     B0 --> P
     S0 -->|yes| P
-    P[PICK — Fable ranks failing scenarios<br/>by blocked-count behind them; takes top] --> T[Jira seat files ticket<br/>under CSI-2389, reads it back]
-    T --> C{CLASSIFY — Fable rules:<br/>why does it fail?}
-    C -->|unclear| I[Sol investigates root cause] --> C
-    C -->|blocked by product bug| Q[QUARANTINE — Grok adds tagged<br/>test.fixme on ticket branch;<br/>Jira seat files/links product bug]
-    C -->|test bug| F[FIX — Grok implements on<br/>ticket branch cut from epic]
-    C -->|product bug worth fixing now| PF[FIX — Opus implements<br/>product change on ticket branch]
+    P[PICK — orchestrator ranks failing scenarios<br/>by blocked-count behind them; takes top] --> T[Jira seat files ticket<br/>under CSI-2389, reads it back]
+    T --> C{CLASSIFY — orchestrator rules:<br/>why does it fail?}
+    C -->|unclear| I[Reviewer investigates root cause] --> C
+    C -->|blocked by product bug| Q[QUARANTINE — mechanical worker adds tagged<br/>test.fixme on ticket branch;<br/>Jira seat files/links product bug]
+    C -->|test bug| F[FIX — mechanical worker implements on<br/>ticket branch cut from epic]
+    C -->|product bug worth fixing now| PF[FIX — escalation worker implements<br/>product change on ticket branch]
     Q --> V1
-    F --> V1[VERIFY test-only — Luna dispatches E2E<br/>ref=ticket-branch vs qa+demo<br/>never leave ref on default]
+    F --> V1[VERIFY test-only — watcher dispatches E2E<br/>ref=ticket-branch vs qa+demo<br/>never leave ref on default]
     PF --> V2[VERIFY product — PR preview<br/>pr-N.qa.cloudastructure.net<br/>+ dispatch with base_url]
-    V1 --> RV[Sol adversarial review]
+    V1 --> RV[Reviewer adversarial review]
     V2 --> RV
-    RV --> J{Fable: meets bar?}
-    J -->|no| E[Worker revises or escalates<br/>per model table, then re-runs<br/>the applicable VERIFY step] --> RV
-    J -->|yes| G{PR review bot: 5/5 stars?<br/>Luna babysits the score}
+    RV --> J{Orchestrator: meets bar?}
+    J -->|no| E[Worker revises or escalates<br/>per roster, then re-runs<br/>the applicable VERIFY step] --> RV
+    J -->|yes| G{PR review bot: 5/5 stars?<br/>Watcher babysits the score}
     G -->|no| E
-    G -->|yes| M[MERGE — Fable merges ticket PR<br/>to epic branch — epic-scoped only;<br/>epic→main stays MICHAEL's]
+    G -->|yes| M[MERGE — orchestrator merges ticket PR<br/>to epic branch — epic-scoped only;<br/>epic→main stays MICHAEL's]
     M --> R[RE-MEASURE — dispatch ref=epic +<br/>base_url=campaign-PR preview;<br/>download shards, run report library]
-    R --> SN[SNAPSHOT — Fable judges numbers;<br/>Jira seat posts CSI-2389 comment<br/>same fields, naming the ticket]
-    SN --> U[Luna: quarantined scenario whose product<br/>ticket closed AND fix confirmed deployed?<br/>→ file un-quarantine ticket, enters loop as a pick]
-    U --> D{Fable: zero blocked and zero<br/>non-quarantined failures, both envs,<br/>excluding expected-red pending deploy?}
+    R --> SN[SNAPSHOT — orchestrator judges numbers;<br/>Jira seat posts CSI-2389 comment<br/>same fields, naming the ticket]
+    SN --> U[Watcher: quarantined scenario whose product<br/>ticket closed AND fix confirmed deployed?<br/>→ file un-quarantine ticket, enters loop as a pick]
+    U --> D{Orchestrator: zero blocked and zero<br/>non-quarantined failures, both envs,<br/>excluding expected-red pending deploy?}
     D -->|no| P
     D -->|yes| END[END — epic→main, external redeploy,<br/>closing nightly on main shows zero failed +<br/>zero blocked outside quarantine]
 ```
@@ -110,12 +110,12 @@ Quarantine marker convention: `test.fixme(true, 'blocked by CSI-NNNN')` — the 
 
 ## Standing rules
 
-- **A PR reaches Michael only at ⭐ 5/5 from the PR review bot** (the `github-actions`/`claude` review on the PR). Below 5/5, the bot's findings enter the worker-revise loop like any review findings; after pushing fixes, comment `@claude` to re-score. Luna babysits the score. Watcher gotcha (measured 2026-08-23, PR #3898): the bot's progress line reads `Review #N complete` on the first pass but `Re-score #N complete` on re-scores — match on the `N/5` score token, not the prefix, and prove any watcher fires against a known-positive line before trusting it (a watcher that has never matched proves nothing by staying silent). Sol's adversarial review does not substitute for the bot's score — both gates must pass.
-- Un-quarantine when the tagged product ticket closes **and the fix is confirmed on the deployed sites** (ticket closure alone doesn't prove qa/demo redeployed — see re-measurement rules). Luna checks eligibility every cycle; an eligible scenario becomes an un-quarantine ticket that enters the loop as a normal pick (remove the fixme on a ticket branch, verify, review, merge). Quarantined count in every snapshot so debt cannot silently grow.
+- **A PR reaches Michael only at ⭐ 5/5 from the PR review bot** (the `github-actions`/`claude` review on the PR). Below 5/5, the bot's findings enter the worker-revise loop like any review findings; after pushing fixes, comment `@claude` to re-score. Watcher babysits the score. Watcher gotcha (measured 2026-08-23, PR #3898): the bot's progress line reads `Review #N complete` on the first pass but `Re-score #N complete` on re-scores — match on the `N/5` score token, not the prefix, and prove any watcher fires against a known-positive line before trusting it (a watcher that has never matched proves nothing by staying silent). The reviewer's adversarial review does not substitute for the bot's score — both gates must pass.
+- Un-quarantine when the tagged product ticket closes **and the fix is confirmed on the deployed sites** (ticket closure alone doesn't prove qa/demo redeployed — see re-measurement rules). Watcher checks eligibility every cycle; an eligible scenario becomes an un-quarantine ticket that enters the loop as a normal pick (remove the fixme on a ticket branch, verify, review, merge). Quarantined count in every snapshot so debt cannot silently grow.
 - Every created/updated Jira issue is read back before reporting success.
-- All Jira/Slack/Confluence goes through the claude-work seat (`claude-work` / `claude-cas`); non-interactive `-p` needs `--allowedTools "mcp__claude_ai_Atlassian__*,ToolSearch"`.
-- **Any agent continuing this campaign needs the claude-work seat to read snapshot history** — snapshots live only as CSI-2389 comments.
-- Read `~/.claude/workers.md` before the first delegation of a session.
+- All Jira/Slack/Confluence goes through the tool gateway; non-interactive `-p` needs `--allowedTools "mcp__claude_ai_Atlassian__*,ToolSearch"`.
+- **Any agent continuing this campaign needs the tool gateway to read snapshot history** — snapshots live only as CSI-2389 comments.
+- Read the workers roster before the first delegation of a session.
 
 ## Pending confirmations (update this note when settled)
 
@@ -134,7 +134,7 @@ Campaign done when a `ref`=epic run shows, on both envs: **zero blocked scenario
 
 ## Log
 
-**2026-08-27 — loop change: direct Atlassian connector in the driver session.** The driving Claude Code session now carries a company Atlassian connector directly (server id `76de78b1`, cloudId `cloudastructure.atlassian.net`, identity verified via issue creation: CSI-2438, CSI-2439). Jira reads/writes and CSI-2389 snapshot comments no longer need the `claude-work -p` detour for THIS session; the `claude-work` route (with the `--allowedTools "mcp__claude_ai_Atlassian__*,ToolSearch"` flag) remains the documented path for sessions without the connector. Everything else in the loop is unchanged. Same day, for the record: the loop ran to completion on PR #3942 (18 bot rounds + Sol adversarial gate → merged to epic as 733dba031), with one new gate step proven useful — the Sol adversarial pass caught a render-tree error (guard on the wrong testid) and a cross-PR interaction (window.stop() vs #3943's token rotation, now CSI-2439) that eighteen same-reviewer rounds missed.
+**2026-08-27 — loop change: direct Atlassian connector in the driver session.** The driving session now carries a company Atlassian connector directly (server id `76de78b1`, cloudId `cloudastructure.atlassian.net`, identity verified via issue creation: CSI-2438, CSI-2439). Jira reads/writes and CSI-2389 snapshot comments no longer need a tool-gateway detour for THIS session; the tool-gateway route (with the `--allowedTools "mcp__claude_ai_Atlassian__*,ToolSearch"` flag) remains the documented path for sessions without the connector. Everything else in the loop is unchanged. Same day, for the record: the loop ran to completion on PR #3942 (18 bot rounds + reviewer adversarial gate → merged to epic as 733dba031), with one new gate step proven useful — the reviewer adversarial pass caught a render-tree error (guard on the wrong testid) and a cross-PR interaction (window.stop() vs #3943's token rotation, now CSI-2439) that eighteen same-reviewer rounds missed.
 
 ## Log
 

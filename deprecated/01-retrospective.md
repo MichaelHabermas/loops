@@ -50,7 +50,7 @@ The primary metric is **blocked-scenarios-released**; failures-fixed is reported
 
 ### 2.2 One orchestrator that judges but never implements
 
-A single orchestrator agent (internally, our "Fable" session) does the thinking: pick the next target, classify why it fails, review worker output, judge each measurement snapshot, and — with authority granted mid-campaign — merge gated ticket PRs into the epic branch. It never writes a fix, never runs a measurement itself, and never babysits a long-running job. Those are all delegated. Keeping the judge's hands clean keeps its context uncluttered and its judgment consistent.
+A single orchestrator agent does the thinking: pick the next target, classify why it fails, review worker output, judge each measurement snapshot, and — with authority granted mid-campaign — merge gated ticket PRs into the epic branch. It never writes a fix, never runs a measurement itself, and never babysits a long-running job. Those are all delegated. Keeping the judge's hands clean keeps its context uncluttered and its judgment consistent.
 
 ### 2.3 A cast priced to the job
 
