@@ -13,7 +13,7 @@
 The concept draws from several lineages:
 
 | Concept | Origin | Core Idea |
-|:---|:---|:---|
+| :--- | :--- | :--- |
 | **ReAct Loop** | Yao et al., 2022 ([arXiv:2210.03629](https://arxiv.org/abs/2210.03629)) | Interleave reasoning and acting in an observe→think→act cycle |
 | **Evaluator-Optimizer Loop** | Anthropic, Dec 2024 ([Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents)) | Generate/critique cycle where one LLM produces output and another evaluates it against a rubric |
 | **Outer Loop / Inner Loop** | Karpathy, Jun 2025 ([YC AI Startup School](https://www.youtube.com/watch?v=k7uM7M-V9PI)) | Inner loop = the agent's task execution; Outer loop = the oversight system that monitors, evaluates, and iterates |
@@ -27,7 +27,7 @@ The concept draws from several lineages:
 **Graph engineering** refers to structuring agent work as explicit *computational graphs*—nodes (functions/agents), edges (transitions), and state objects that flow through the system. This encompasses DAGs (directed acyclic graphs), state machines (FSMs with cycles), and multi-agent orchestration topologies.
 
 | Concept | Origin | Core Idea |
-|:---|:---|:---|
+| :--- | :--- | :--- |
 | **Cognitive Architecture** | Harrison Chase, Jul 2024 ([blog.langchain.dev](https://blog.langchain.dev/what-is-a-cognitive-architecture/)) | The structured flow of code + prompts + LLM calls that defines *how an agent thinks* |
 | **LangGraph** | LangChain, 2024–present ([langchain-ai/langgraph](https://github.com/langchain-ai/langgraph)) | Graph-based runtime treating agent workflows as finite state machines with shared state, checkpointing, and human-in-the-loop interrupts |
 | **Workflow vs. Agent** | Anthropic, Dec 2024 ([Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents)) | Workflows = predefined code paths; Agents = LLM-directed processes. Both are "agentic systems" |
@@ -66,7 +66,7 @@ graph TD
 ### Foundational Guides (Must-Read)
 
 | # | Title | Author / Org | Date | URL | Relevance |
-|:--|:------|:-------------|:-----|:----|:----------|
+| :-- | :------ | :------------- | :----- | :---- | :---------- |
 | 1 | **Building Effective Agents** | Erik Schluntz & Barry Zhang, Anthropic | Dec 2024 | [anthropic.com/engineering/building-effective-agents](https://www.anthropic.com/engineering/building-effective-agents) | Seminal taxonomy: workflows vs. agents, 5 building-block patterns, "start simple" philosophy |
 | 2 | **A Practical Guide to Building Agents** | OpenAI | Apr 2025 | [cdn.openai.com/.../a-practical-guide-to-building-agents.pdf](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) | 34-page white paper: when to use agents, guardrails, tool orchestration, single-agent-first |
 | 3 | **How we built our multi-agent research system** | Anthropic Engineering | Jun 2025 | [anthropic.com/engineering/built-multi-agent-research-system](https://www.anthropic.com/engineering/built-multi-agent-research-system) | Production case study: orchestrator-worker with Claude Opus/Sonnet, 90% improvement over single-agent, 15× token cost |
@@ -75,7 +75,7 @@ graph TD
 ### Conceptual Frameworks
 
 | # | Title | Author / Org | Date | URL | Relevance |
-|:--|:------|:-------------|:-----|:----|:----------|
+| :-- | :------ | :------------- | :----- | :---- | :---------- |
 | 5 | **What is a 'cognitive architecture'?** | Harrison Chase, LangChain | Jul 2024 | [blog.langchain.dev/what-is-a-cognitive-architecture](https://blog.langchain.dev/what-is-a-cognitive-architecture/) | Defines cognitive architecture for agents; maps levels of autonomy to graph structures |
 | 6 | **Outsource infrastructure, own your cognitive architecture** | Harrison Chase, LangChain | Jul 2024 | [blog.langchain.dev/outsource-your-agentic-infrastructure-but-own-your-cognitive-architecture](https://blog.langchain.dev/outsource-your-agentic-infrastructure-but-own-your-cognitive-architecture/) | Strategic argument: the graph/architecture *is* the competitive moat |
 | 7 | **Planning for Agents** | Harrison Chase, LangChain | Jul 2024 | [blog.langchain.dev/planning-for-agents](https://blog.langchain.dev/planning-for-agents/) | Domain-specific cognitive architectures overcome LLM planning limitations by hardcoding structure into the graph |
@@ -84,7 +84,7 @@ graph TD
 ### Frameworks & Tools
 
 | # | Title | Author / Org | Date | URL | Relevance |
-|:--|:------|:-------------|:-----|:----|:----------|
+| :-- | :------ | :------------- | :----- | :---- | :---------- |
 | 9 | **LangGraph Documentation** | LangChain | 2024–present | [langchain-ai.github.io/langgraph](https://langchain-ai.github.io/langgraph/) | Industry-standard graph runtime: state machines, checkpointing, HITL interrupts, sub-graphs |
 | 10 | **Google Agent Development Kit (ADK)** | Google | Apr 2025 | [google.github.io/adk-docs](https://google.github.io/adk-docs/) | Code-first framework: sequential/parallel/loop workflow agents + dynamic LLM routing |
 | 11 | **smolagents** | Hugging Face | 2025 | [huggingface.co/docs/smolagents](https://huggingface.co/docs/smolagents/) | Lightweight ReAct loop framework; `CodeAgent` writes Python instead of JSON tool calls |
@@ -92,7 +92,7 @@ graph TD
 ### Evaluation & Verification
 
 | # | Title | Author / Org | Date | URL | Relevance |
-|:--|:------|:-------------|:-----|:----|:----------|
+| :-- | :------ | :------------- | :----- | :---- | :---------- |
 | 12 | **DeepEval: Agent Evaluation** | Confident AI | 2025–2026 | [docs.confident-ai.com](https://docs.confident-ai.com/) | Trajectory-based eval framework for agentic loops: tool use correctness, path efficiency, loop detection |
 | 13 | **LangSmith** | LangChain | 2024–present | [docs.smith.langchain.com](https://docs.smith.langchain.com/) | Observability platform: trace every state transition in LangGraph, debug loops, visualize execution |
 
@@ -122,7 +122,7 @@ The shift from "trust the model" to "verify the model" is now the central patter
 From industry experience through 2026:
 
 | Practice | Rationale |
-|:---------|:----------|
+| :--------- | :---------- |
 | Calibrate against 50–200 human-labeled examples | Establish ground truth; measure Cohen's Kappa |
 | Use anchored rubrics ("Level 1: hallucinates tool output" → "Level 5: correct schema parse") | Eliminate vague 1–5 scales |
 | Rotate answer positions in pairwise comparisons | Mitigate position bias |
@@ -151,7 +151,7 @@ Hamel Husain's methodology ([hamel.dev/blog/posts/evals](https://hamel.dev/blog/
 Preventing Infinite Agentic Loops (IALs):
 
 | Strategy | Implementation |
-|:---------|:---------------|
+| :--------- | :--------------- |
 | **Circuit breakers** | Hard token/cost/time limits on every agent run |
 | **Deterministic loop detection** | Hash tool calls; if identical call repeated N times, terminate |
 | **Progress metrics** | Track actual task progress, not just "agent activity" |
@@ -166,7 +166,7 @@ Preventing Infinite Agentic Loops (IALs):
 ### 4.1 Loops vs. Graphs: Complementary or Competing?
 
 | Position | Advocates | Argument |
-|:---------|:----------|:---------|
+| :--------- | :---------- | :--------- |
 | **Loops are sufficient** | Anthropic (agent loop), HuggingFace (smolagents) | A simple `while` loop with tool use and verification covers 80% of use cases. Graph frameworks add complexity without proportional value. "You don't need a framework" |
 | **Graphs provide necessary structure** | Harrison Chase / LangChain, Google ADK | Graphs provide checkpointing, state persistence, human-in-the-loop interrupts, and observability that raw loops lack. Critical for production multi-agent systems |
 | **They're the same thing at different zoom levels** | Emerging consensus | A graph *node* can contain a loop. A loop's control flow *is* an implicit graph. The real question is *where* to be explicit about structure |
@@ -184,7 +184,7 @@ The "agent-first trap"—assuming agents are universally superior to workflows�
 ### 4.3 Determinism vs. Autonomy
 
 | Axis | Deterministic (Workflow) | Autonomous (Agent) |
-|:-----|:------------------------|:-------------------|
+| :----- | :------------------------ | :------------------- |
 | Control | Developer-led | Model-led |
 | Reproducibility | High (same inputs = same outputs) | Low (probabilistic reasoning) |
 | Cost & Latency | Low, predictable | Higher (iterative reasoning loops) |
@@ -232,7 +232,7 @@ The "agent-first trap"—assuming agents are universally superior to workflows�
 ## Key People & Their Contributions
 
 | Person | Affiliation | Key Contribution |
-|:-------|:-----------|:-----------------|
+| :------- | :----------- | :----------------- |
 | **Andrej Karpathy** | (ex-Tesla, ex-OpenAI) | Software 1.0/2.0/3.0; "vibe coding"; inner/outer loop; context engineering |
 | **Erik Schluntz & Barry Zhang** | Anthropic | "Building Effective Agents" — workflows vs. agents taxonomy |
 | **Harrison Chase** | LangChain | "Cognitive architecture"; LangGraph state machine model |
