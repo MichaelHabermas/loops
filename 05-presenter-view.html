@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Presenter View — Releasing Blocked Coverage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B1220; --bg-2:#0d1526; --panel:#131E33; --panel-2:#1A2640;
+  --line:#24314d; --line-soft:#1b2740;
+  --ink:#EAF0FA; --ink-dim:#9AA9C4; --ink-faint:#61708f;
+  --pass:#34D399; --blocked:#F5B544; --fail:#FB6E7E; --quarantine:#B08BFF; --signal:#46B7FF;
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:
+    radial-gradient(1100px 640px at 85% -12%, #10203b 0%, rgba(16,32,59,0) 55%),
+    radial-gradient(820px 560px at -6% 112%, #16112b 0%, rgba(22,17,43,0) 50%),
+    var(--bg);
+  color:var(--ink);
+  font-family:'IBM Plex Sans',system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  height:100vh;display:flex;flex-direction:column;overflow:hidden;
+}
+
+/* progress */
+.progress{position:fixed;top:0;left:0;height:3px;background:var(--signal);width:0;z-index:40;transition:width .35s var(--ease);box-shadow:0 0 10px var(--signal)}
+
+/* ---------- top bar ---------- */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:20px;
+  padding:16px clamp(18px,3.5vw,40px) 12px;border-bottom:1px solid var(--line-soft);
+  flex:0 0 auto;
+}
+.actrail{display:flex;align-items:center;gap:10px;font-family:'IBM Plex Mono',monospace;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);flex-wrap:wrap}
+.actrail .a{display:flex;align-items:center;gap:7px;transition:color .3s}
+.actrail .a .d{width:7px;height:7px;border-radius:50%;background:var(--line);transition:.3s}
+.actrail .a.on{color:var(--signal)}
+.actrail .a.on .d{background:var(--signal);box-shadow:0 0 8px var(--signal)}
+.actrail .sep{opacity:.35}
+
+/* timer */
+.timer{display:flex;align-items:center;gap:16px}
+.timer-main{display:flex;flex-direction:column;align-items:flex-end;line-height:1}
+.clock{font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:clamp(1.5rem,3vw,2.1rem);letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.clock.running{color:var(--signal)}
+.pace{font-family:'IBM Plex Mono',monospace;font-size:.72rem;letter-spacing:.05em;margin-top:5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--ink-dim);white-space:nowrap}
+.pace.ontrack{color:var(--pass);border-color:color-mix(in srgb,var(--pass) 45%,var(--line))}
+.pace.ahead{color:var(--signal);border-color:color-mix(in srgb,var(--signal) 45%,var(--line))}
+.pace.behind{color:var(--blocked);border-color:color-mix(in srgb,var(--blocked) 45%,var(--line))}
+.pace.late{color:var(--fail);border-color:color-mix(in srgb,var(--fail) 45%,var(--line))}
+.tbtns{display:flex;gap:7px}
+.tbtn{font-family:'IBM Plex Mono',monospace;font-size:.72rem;letter-spacing:.04em;cursor:pointer;
+  background:var(--panel);border:1px solid var(--line);color:var(--ink-dim);border-radius:8px;padding:8px 11px;transition:.16s}
+.tbtn:hover{border-color:var(--signal);color:var(--signal)}
+.tbtn:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+
+/* ---------- stage (reading area) ---------- */
+.stage{flex:1 1 auto;overflow-y:auto;padding:clamp(18px,3vh,34px) clamp(18px,3.5vw,40px) 8px;display:flex;justify-content:center}
+.stage::-webkit-scrollbar{width:10px}
+.stage::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px}
+.reader{width:100%;max-width:900px}
+
+.slide-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.badge-act{font-family:'IBM Plex Mono',monospace;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--signal);border:1px solid color-mix(in srgb,var(--signal) 40%,var(--line));padding:3px 10px;border-radius:999px}
+.slide-no{font-family:'IBM Plex Mono',monospace;font-size:.78rem;letter-spacing:.08em;color:var(--ink-faint);font-variant-numeric:tabular-nums}
+.slide-time{font-family:'IBM Plex Mono',monospace;font-size:.78rem;letter-spacing:.05em;color:var(--ink-faint);margin-left:auto}
+.slide-time b{color:var(--ink-dim);font-weight:500}
+
+.onscreen{
+  display:flex;align-items:center;gap:11px;margin:10px 0 22px;padding:12px 15px;
+  background:linear-gradient(180deg,var(--panel),var(--bg-2));border:1px solid var(--line);border-radius:11px;
+}
+.onscreen .lbl{font-family:'IBM Plex Mono',monospace;font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint);flex:0 0 auto}
+.onscreen .txt{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:clamp(1.05rem,2vw,1.4rem);letter-spacing:-.01em;color:var(--ink);line-height:1.15}
+
+.talk{font-size:clamp(1.15rem,1.7vw,1.45rem);line-height:1.68;color:var(--ink);max-width:70ch;animation:rise .4s var(--ease) both}
+.talk strong{color:#fff;font-weight:600;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--signal) 28%,transparent) 0);padding:0 1px}
+.talk em{color:var(--ink-dim);font-style:italic}
+.talk .sd{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:.85em;color:var(--signal);font-style:normal;letter-spacing:.01em;opacity:.9}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.bridge{margin-top:26px;padding:14px 18px;border-left:3px solid var(--pass);background:color-mix(in srgb,var(--pass) 8%,transparent);border-radius:0 10px 10px 0;
+  font-size:1.02rem;color:var(--ink-dim);line-height:1.5}
+.bridge b{font-family:'IBM Plex Mono',monospace;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--pass);display:block;margin-bottom:5px;font-weight:500}
+.bridge span{color:var(--ink);font-family:'Space Grotesk',sans-serif;font-weight:500}
+
+/* ---------- coming up + controls ---------- */
+.footer{flex:0 0 auto;border-top:1px solid var(--line-soft);padding:12px clamp(18px,3.5vw,40px);display:flex;align-items:center;justify-content:space-between;gap:18px}
+.comingup{min-width:0;overflow:hidden}
+.comingup .lbl{font-family:'IBM Plex Mono',monospace;font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint)}
+.comingup .cu{font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:clamp(.95rem,1.5vw,1.15rem);color:var(--ink-dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.comingup .cu b{color:var(--signal);font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:.85em;margin-right:8px}
+.controls{display:flex;gap:10px;flex:0 0 auto}
+.nbtn{display:flex;align-items:center;gap:9px;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:.98rem;cursor:pointer;
+  background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:11px;padding:12px 20px;transition:.16s}
+.nbtn:hover{border-color:var(--signal);color:var(--signal)}
+.nbtn:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.nbtn.primary{background:color-mix(in srgb,var(--signal) 16%,var(--panel));border-color:color-mix(in srgb,var(--signal) 45%,var(--line));color:var(--signal)}
+.nbtn .k{font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--ink-faint);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+.nbtn:disabled{opacity:.4;cursor:not-allowed;border-color:var(--line)}
+
+.help{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:var(--ink-faint);z-index:30;opacity:.6;white-space:nowrap}
+.help kbd{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--ink-dim)}
+
+/* ---------- overlay (Q&A + preflight) ---------- */
+.overlay{position:fixed;inset:0;z-index:50;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);display:none;padding:clamp(20px,5vh,60px) clamp(18px,5vw,60px);overflow-y:auto}
+.overlay.open{display:block}
+.overlay-inner{max-width:900px;margin:0 auto}
+.overlay h2{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:clamp(1.6rem,3.4vw,2.4rem);letter-spacing:-.02em;margin-bottom:6px}
+.overlay .oeyebrow{font-family:'IBM Plex Mono',monospace;font-size:.74rem;letter-spacing:.18em;text-transform:uppercase;color:var(--signal);margin-bottom:14px}
+.overlay .close-x{position:fixed;top:20px;right:24px;font-family:'IBM Plex Mono',monospace;font-size:.8rem;color:var(--ink-dim);background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 14px;cursor:pointer}
+.overlay .close-x:hover{border-color:var(--signal);color:var(--signal)}
+.pf{margin:0 0 40px;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:11px}
+.pf li{display:flex;gap:12px;color:var(--ink-dim);font-size:1.02rem;line-height:1.5}
+.pf li::before{content:"›";color:var(--signal);font-weight:700}
+.pf li b{color:var(--ink)}
+.qa{display:flex;flex-direction:column;gap:14px}
+.qitem{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.qitem .q{font-family:'Space Grotesk',sans-serif;font-weight:600;color:var(--ink);font-size:1.05rem;margin-bottom:7px;letter-spacing:-.01em}
+.qitem .q .qmark{color:var(--signal);margin-right:8px;font-family:'IBM Plex Mono',monospace;font-size:.85em}
+.qitem .a{color:var(--ink-dim);font-size:.98rem;line-height:1.55}
+
+@media (max-width:760px){
+  .slide-time{margin-left:0;width:100%}
+  .footer{flex-direction:column;align-items:stretch}
+  .controls{justify-content:space-between}
+  .nbtn{flex:1;justify-content:center}
+  .help{display:none}
+  .timer{gap:10px}
+  .tbtns{flex-direction:column}
+}
+@media (prefers-reduced-motion:reduce){
+  .talk{animation:none}
+  .progress{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<div class="topbar">
+  <div class="actrail" id="actrail">
+    <span class="a" data-act="Problem"><span class="d"></span>Problem</span><span class="sep">/</span>
+    <span class="a" data-act="Why"><span class="d"></span>Why</span><span class="sep">/</span>
+    <span class="a" data-act="What"><span class="d"></span>What</span><span class="sep">/</span>
+    <span class="a" data-act="How"><span class="d"></span>How</span>
+  </div>
+  <div class="timer">
+    <div class="timer-main">
+      <span class="clock" id="clock">0:00</span>
+      <span class="pace" id="pace">timer ready</span>
+    </div>
+    <div class="tbtns">
+      <button class="tbtn" id="tstart" title="Start / pause (T)">Start</button>
+      <button class="tbtn" id="treset" title="Reset (R)">Reset</button>
+    </div>
+  </div>
+</div>
+
+<div class="stage" id="stage">
+  <div class="reader">
+    <div class="slide-head">
+      <span class="badge-act" id="badgeAct">Problem</span>
+      <span class="slide-no" id="slideNo">Slide 01 / 32</span>
+      <span class="slide-time" id="slideTime"></span>
+    </div>
+    <div class="onscreen"><span class="lbl">On screen</span><span class="txt" id="onscreen"></span></div>
+    <div class="talk" id="talk"></div>
+    <div class="bridge" id="bridge" style="display:none"><b>Transition →</b><span id="bridgeText"></span></div>
+  </div>
+</div>
+
+<div class="footer">
+  <div class="comingup">
+    <div class="lbl">Coming up</div>
+    <div class="cu" id="comingup"></div>
+  </div>
+  <div class="controls">
+    <button class="nbtn" id="prev">‹ Back <span class="k">←</span></button>
+    <button class="nbtn primary" id="next">Next <span class="k">→</span></button>
+  </div>
+</div>
+
+<div class="help">
+  <kbd>←</kbd> <kbd>→</kbd> slides · <kbd>T</kbd> timer · <kbd>R</kbd> reset · <kbd>Q</kbd> Q&amp;A · <kbd>F</kbd> fullscreen
+</div>
+
+<div class="overlay" id="overlay">
+  <button class="close-x" id="closeOverlay">Close · Esc</button>
+  <div class="overlay-inner">
+    <div class="oeyebrow">Before you start</div>
+    <h2>Delivery notes</h2>
+    <ul class="pf" id="pfList"></ul>
+    <div class="oeyebrow">If they ask</div>
+    <h2>Q&amp;A prep</h2>
+    <div class="qa" id="qaList"></div>
+  </div>
+</div>
+
+<script>
+const SLIDES=[
+ {n:1,act:'Intro',title:'Title',dur:'0:45',cum:'0:45',cumS:45,bridge:"Let's start where everyone's been.",
+  talk:`"This is a talk about a nightly test suite that was red every morning — and how we got it to zero. But it's really a talk about a <em>way of working</em> I'll call loop engineering, because the interesting part isn't the tests. It's the method, and the method travels. I'll take you Problem, Why, What, How — and by the end you'll have a template you could point at something in your own world. Quick color key that runs through the whole deck: green is passing, amber is blocked, red is failed, violet is quarantined. Those aren't decoration — they're the actual states we were moving between."`},
+ {n:2,act:'Problem',title:'Every morning, the suite is red.',dur:'1:15',cum:'2:00',cumS:120,
+  talk:`"You know this feeling. The nightly run finishes, drops its result in a Slack channel, and most mornings it's bad news. Someone opens the thread, sighs, starts triaging. Nothing here is exotic yet — I'm sure several of you have this exact channel. The question that makes it interesting isn't 'why did it fail.' It's <strong>why does it stay red.</strong>"`},
+ {n:3,act:'Problem',title:'The setup is ordinary',dur:'1:15',cum:'3:15',cumS:195,
+  talk:`"The setup is deliberately boring: a Playwright end-to-end suite, run nightly against two environments, results posted to an alerts channel. Big pass count, small fail count, and a large 'skipped' bucket. Left alone, reds accumulate, nobody has a spare week, and the suite quietly stops meaning anything — it becomes a light nobody trusts. The trap is hiding in that skipped bucket, so hold onto it."`},
+ {n:4,act:'Problem',title:'Read the baseline the way everyone reads it',dur:'1:30',cum:'4:45',cumS:285,
+  talk:`"Here's our real baseline. QA: 133 passing, 1 failing, a couple flaky, 79 skipped. Everyone in this room reads that the same way — 'one failure, mostly fine, a lot skipped, no big deal.' <strong>That reading is wrong, and the wrongness is the whole problem.</strong> Let me show you why."`},
+ {n:5,act:'Problem',title:'Serial mode: one red skips the rest',dur:'1:45',cum:'6:30',cumS:390,
+  talk:`"The suite runs in serial mode — scenarios execute in order, because they depend on each other. Playwright's own docs are blunt about what that means: if one test fails, <em>every</em> test after it in the group is skipped. Look at the little stack: login passes, dashboard-loads fails — and create-report, share-report, export-CSV never even run. They're not broken. They never got a turn. <strong>One red doesn't cost you one scenario. It costs you everything behind it in the file.</strong>"`},
+ {n:6,act:'Problem',title:'So "skipped" is a lie.',dur:'1:30',cum:'8:00',cumS:480,
+  talk:`"So that 79 'skipped' isn't 79 choices. Most of it is coverage held hostage behind a handful of reds. And that flips the whole objective. The number to move was never 'failures fixed.' It's <strong>blocked scenarios released.</strong> Clear the right failure and a dozen scenarios light back up. Clear the wrong one and you free up exactly one. Same effort, wildly different value."`},
+ {n:7,act:'Problem',title:"And the target won't hold still",dur:'1:30',cum:'9:30',cumS:570,
+  talk:`"It gets one turn harder. Release a blocker and the scenario behind it finally runs — and it might be red too. A failure that was <em>completely invisible</em> while it sat in the queue. So you fix one thing, the board shifts, new reds appear you couldn't have known about, and this morning's plan is already stale. <strong>There is no fixed backlog to burn down. There's a board that rearranges itself every time you touch it.</strong>"`},
+ {n:8,act:'Problem',title:'The problem, in one sentence',dur:'1:00',cum:'10:30',cumS:630,bridge:"Before the how — why should anyone spend real effort on this?",
+  talk:`<span class="sd">(Let this slide sit. Read it, then pause.)</span> "That's the whole problem on one line. A nightly, serial-blocked suite; the real goal is releasing hostage coverage; the target reshapes after every fix; and nobody wants to run that reshaping loop by hand every night. Everything after this is a response to that sentence."`},
+ {n:9,act:'Why',title:'This is an expensive kind of red',dur:'1:45',cum:'12:15',cumS:735,
+  talk:`"This is not a cosmetic problem. Spotify's engineering survey put flaky and false-failing tests at six to eight hours per developer per week. Google found 84% of their CI pass-to-fail transitions were flaky tests, not real bugs — most red is <em>lying</em>. Roll it up and the industry estimate for a 100-engineer team is around two and a half million a year. It's a quiet seven-figure tax, and almost nobody has it on a slide. Now you do."`},
+ {n:10,act:'Why',title:'The real cost is trust',dur:'1:30',cum:'13:45',cumS:825,
+  talk:`"The dollars are the visible cost. The one that compounds is trust, and it's a loop of its own: tests are unreliable, so people stop trusting them; untrusted tests don't get written, so coverage decays; thinner coverage catches less, so trust drops further — and around again. The endpoint is a suite that's pure decoration. That's the thing we were actually fighting."`},
+ {n:11,act:'Why',title:'Why here specifically',dur:'1:45',cum:'15:30',cumS:930,
+  talk:`"Here's why this particular problem resists the normal playbook. A normal bug list is a checklist — fixed set, knowable size, you burn it down, progress is linear. A serial-blocked suite is a hostage negotiation: every release exposes hostages you couldn't see, so the set is unknowable until you act. In the jargon, it's <strong>non-stationary</strong> — the problem changes as you work it. And non-stationary problems don't yield to a plan. They yield to a loop. Hold that word."`},
+ {n:12,act:'Why',title:"It's the exact shape humans are worst at",dur:'1:15',cum:'16:45',cumS:1005,
+  talk:`"Stack up the properties: repetitive, high-context, reshaping, and nightly. That's the precise shape human attention is worst at sustaining. It's too repetitive to stay sharp on, too high-context to hand to a dumb script, it changes constantly so you never get to rest, and it never ends. It's the night-shift grind that quietly burns your most senior people."`},
+ {n:13,act:'Why',title:'Agents can run a bounded loop now',dur:'1:30',cum:'18:15',cumS:1095,bridge:"So here's the idea.",
+  talk:`"So why is this a talk in 2026 and not 2022? Because agents can finally run a bounded, well-specified loop like this. But — and this is the honest part — capability alone fails. Something like 40% of multi-agent pilots don't make it. The difference between the ones that work and the ones that turn into a demo graveyard is <strong>structure.</strong> That structure is the rest of the talk."`},
+ {n:14,act:'What',title:'Loop engineering',dur:'1:30',cum:'19:45',cumS:1185,
+  talk:`"Loop engineering: you solve a repetitive, high-context problem by writing the procedure down <em>once</em> — a plain document that says what to do at any step — and then you run that document as a loop. The line that matters: <strong>the document isn't a description of the process. It is the process.</strong> When the loop changes, you change the document first, and everything else reads from it. It's the single source of truth, not a summary of one."`},
+ {n:15,act:'What',title:'A written procedure beats a framework',dur:'1:45',cum:'21:30',cumS:1290,
+  talk:`"You might reach for an orchestration framework here — LangGraph, a graph of nodes, the usual. We didn't, on purpose. A framework splits intent across two places: the code and your head, and they drift; changing one step means spelunking through layers. A document-in-context hands the orchestrator the <em>whole</em> procedure — nothing to traverse, nothing to keep in sync, and the entire loop is legible to anyone who opens the file, human or agent. The broader field is converging on this for procedural work: put the procedure in context, not in scaffolding. Start simple; add machinery only when simple has actually failed."`},
+ {n:16,act:'What',title:'Pick the number that matches the real goal',dur:'1:30',cum:'23:00',cumS:1380,
+  talk:`"First real decision, and it's the one people skip: pick the number that matches the <em>real</em> goal. The obvious number is failures-fixed — visible, satisfying, and wrong; you can drive it up while real coverage stays dark. The right number is blocked-scenarios-released. And here's the leverage: that one choice defines 'done' <em>and</em> it drives ordering, which I'll show you in the how. Get the metric wrong and the loop will efficiently produce the wrong thing. It's the first decision, not a footnote."`},
+ {n:17,act:'What',title:'One orchestrator that judges, never implements',dur:'1:30',cum:'24:30',cumS:1470,
+  talk:`"The shape has one agent in charge — the orchestrator — and it does exactly one kind of thing: it <em>judges.</em> What to work on next, how to classify it, whether the work is good enough, whether we're done. It never writes a fix, never runs a measurement, never babysits a job. Why so strict? Because keeping the judge's hands clean keeps its context uncluttered and its judgment consistent cycle after cycle. It's single responsibility — the principle you already apply to classes — applied to an agent."`},
+ {n:18,act:'What',title:'A cast priced to the job',dur:'2:00',cum:'26:30',cumS:1590,
+  talk:`"Everything else is delegated to a cast, chosen by cost-to-capability fit — not by prestige. Orchestrator up top does the reasoning. A cheap, competent mechanical worker does the bulk of the fixes. A reviewer runs adversarial critique on everything. An expensive 'taste' worker gets used <em>sparingly</em>, for the fiddly user-facing changes. The cheapest tier is a watcher that just polls runs and downloads results — pure grunt work. And a human for the consequential calls. The insight most teams miss: <strong>most of the labor in a loop like this is cheap labor.</strong> Two failure modes to avoid — an expensive model on watching is waste; a cheap model on taste is failure."`},
+ {n:19,act:'What',title:'Three gates before anything merges',dur:'1:30',cum:'28:00',cumS:1680,
+  talk:`"Nothing merges until it clears three independent gates. One: verify — prove the change does what it claims against a realistic target. Two: adversarial review — a reviewer that actively tries to break it, separate from whoever wrote it. Three: an objective automated score, five out of five, no exceptions; below that the findings feed straight back into the revise loop. Three gates, three different classes of failure. And critically — the reviewer and the bot don't substitute for each other. <strong>Both must pass.</strong> I'll show you later exactly what that bought us."`},
+ {n:20,act:'What',title:'A human at the consequential edges',dur:'1:15',cum:'29:15',cumS:1755,
+  talk:`"The loop is autonomous, but it <em>stops itself</em> for anything it shouldn't own alone: product behavior beyond test hooks, schema migrations, a quarantine it didn't anticipate, and closing the campaign — plus the final merge to main. The frame I'd give you: autonomy <em>inside</em> the guardrails, a human <em>at</em> the guardrails. Nobody's asleep at the wheel, and the wheel isn't turning itself onto the motorway."`},
+ {n:21,act:'What',title:"It's known patterns, composed",dur:'1:30',cum:'30:45',cumS:1845,bridge:"That's the what. Now watch it actually run.",
+  talk:`"And to be clear — none of this is exotic. It's three well-known patterns composed: orchestrator-workers, a central agent delegating to specialists; evaluator-optimizer, a reviewer and a worker looping until the bar is met; and human-in-the-loop for the consequential calls. The engineering isn't inventing a new pattern — it's composing these around the right metric. Naming them out loud is also what makes the design reviewable; your architects can critique 'orchestrator-workers plus a gate' far more easily than 'a clever AI thing.'"`},
+ {n:22,act:'How',title:'Build the instrument before you measure',dur:'1:30',cum:'32:15',cumS:1935,
+  talk:`"Before the loop can pick anything, it has to <em>see</em> correctly — and the raw report couldn't. Its skipped bucket mixed deliberate skips with serial-blocked scenarios, and only the second kind is our target. So the campaign's very first ticket built a splitter to tell them apart — and, importantly, that ticket went through the exact same verify-review-merge path as every fix after it. No special-casing. Its merge produced the first real snapshot, which became the first ranked list. The principle: <strong>you cannot manage what you cannot measure, so building the measurement isn't setup — it's the first unit of work.</strong>"`},
+ {n:23,act:'How',title:'The loop, whole',dur:'2:00',cum:'34:15',cumS:2055,
+  talk:`<span class="sd">(Let the animation run. Trace it with your hand as you talk.)</span> "Here's the whole thing. Pick the failure blocking the most scenarios. Classify why it fails. Fix it — or quarantine what's blocked by a product bug. Verify. Review, adversarially. Gate at five-out-of-five. Merge to the epic branch. Re-measure, snapshot, ask 'are we done?' — and if not, the loop draws the next pick from the fresh board. The label in the middle is the point: <strong>re-ranked every cycle.</strong> It's not a pipeline that runs once. It's a cycle that reshapes itself, deliberately."`},
+ {n:24,act:'How',title:'Pick greedily, then classify',dur:'1:15',cum:'35:30',cumS:2130,
+  talk:`"Two steps worth slowing down on. Pick: rank every open failure by how many scenarios are blocked behind it, take the top — that's the single fix that releases the most coverage <em>right now</em>. Notice ordering just <em>falls out</em> of the metric; there's no separate prioritization meeting. Then classify: test bug, fix it; product bug, contain it; unclear, investigate root cause first and <em>then</em> decide. The judge rules — it doesn't guess."`},
+ {n:25,act:'How',title:"Fix vs quarantine — containment isn't defeat",dur:'1:30',cum:'37:00',cumS:2220,
+  talk:`"When something's blocked by a real product bug you're not fixing this cycle, you don't leave it red and blocking the file. You quarantine it: tag it with the product ticket that owns it, which lets the rest of the file run again — releasing it <em>is</em> this cycle's fix — and it shows up in every snapshot as a quarantined count, so the debt can't grow in the dark. This is why 'done' never meant 'all green.' It meant every failure is either <em>fixed</em> or a <em>named, tracked, owned</em> piece of debt. Nothing swept under the rug — the rug is itemized."`},
+ {n:26,act:'How',title:'Verify what actually ran — not what you asked for',dur:'1:30',cum:'38:30',cumS:2310,
+  talk:`"The most expensive lesson, and I'll tell it straight because it's the honest part. A ticket that starts as test-only can <em>mutate</em> into a product change the moment a source file lands in its diff. That happened, and the loop kept verifying against the deployed app while the branch's actual change was never under test. Cost: four dispatches, a misdiagnosis, and a wrong fix we had to revert — before a gate finally caught it. The rule we wrote that day: re-classify on every commit, and <strong>verify what the run actually targeted, not what the command said.</strong> That scar is now a line in the document."`},
+ {n:27,act:'How',title:'Re-rank from every snapshot',dur:'1:15',cum:'39:45',cumS:2385,
+  talk:`"This is the move that makes the whole thing work. Every merge triggers a fresh measurement, and the next pick comes from the <em>new</em> board — never the plan from an hour ago. That's how the loop chases a moving target instead of executing a stale plan. And notice the reframe: the reshaping we complained about in the problem section stops being the enemy. Feed it back in, and <strong>the reshaping becomes the mechanism.</strong>"`},
+ {n:28,act:'How',title:'Scars become rules',dur:'1:15',cum:'41:00',cumS:2460,
+  talk:`"How was it <em>built</em>? Not correct-on-paper then run. It was run, it drew blood, and each scar got written back into the document as a rule tied to the failure that earned it. Two examples. The costly one you just heard: classification is per-change, not per-label. The cheapest one, and my favorite: 'read the note first' — because the canonical document existed <em>before</em> the loop began and nobody opened it. A written procedure only helps if someone opens it. The doc says what to do; the retrospective says why, and what it cost to learn."`},
+ {n:29,act:'How',title:'Blocked scenarios: 33 → 0',dur:'1:15',cum:'42:15',cumS:2535,
+  talk:`<span class="sd">(Let the chart land.)</span> "And the results. Blocked scenarios: 33, 16, 9, 8, 5, 0 — over six measured cycles. Fifteen tickets merged through the full path. Final suite: 148 passing, zero failed, zero blocked, with two scenarios quarantined and tracked, not lost. That first cycle drop — 33 to 16 — is the greedy ordering earning its keep: the very first pick was the failure holding back the most coverage."`},
+ {n:30,act:'How',title:'What the extra gate bought',dur:'1:15',cum:'43:30',cumS:2610,bridge:"So what do you take home?",
+  talk:`"Did the extra gate actually earn its cost? On one PR, the adversarial reviewer caught a render-tree error and a cross-PR interaction that eighteen rounds of the same automated reviewer had missed. Read that twice. <strong>Same reviewer, more rounds, is not the same as a different reviewer once.</strong> That's the entire argument for keeping more than one independent gate, and it's why I'd never collapse them to save time."`},
+ {n:31,act:'Close',title:'A template, not a one-off',dur:'1:15',cum:'44:45',cumS:2685,
+  talk:`"The campaign was about E2E tests. The <em>shape</em> isn't. Use this when the backlog rearranges itself as you act on it, when you can define 'good enough,' and when nobody wants to run it by hand. <em>Don't</em> use it when the list is fixed and plannable, when you can't define done, when the work is mostly novel judgment, or when one well-prompted agent already clears it — don't buy orchestration you don't need. The recipe on the bottom is the whole talk in one line: right metric, procedure written once, an orchestrator that judges and never implements, workers priced to the job, independent gates, a human at the edges, and every scar turned into a rule."`},
+ {n:32,act:'Close',title:'The suite is green. The loop is reusable.',dur:'0:15',cum:'45:00',cumS:2700,
+  talk:`"The suite is green, and the loop is reusable. And all of this is <em>written down</em> — the honest record, the reusable pattern, this deck, and a slide-by-slide script — so the next loop doesn't start from a blank page. I'd love your questions, and especially: where in your world does this shape show up?"`}
+];
+
+const PREFLIGHT=[
+ `<b>Total budget ~44 min of talk, 11–16 for questions.</b> The clock top-right shows your elapsed time and whether you're inside the current slide's window.`,
+ `<b>Advance</b> with → or Next, ← to go back. <b>F</b> for fullscreen. Start/stop the timer with <b>T</b>, reset with <b>R</b>.`,
+ `These are talk tracks, <b>not a teleprompter</b>. Land the highlighted lines; improvise the connective tissue.`,
+ `Every war story lives in the retrospective. On stage, stay at the concept level and offer detail in Q&A — that's your <b>tangent-guard</b>.`,
+ `Lost your place? Ask which act you're in — the next line writes itself.`,
+ `Press <b>Q</b> anytime (including during questions) to bring this up.`
+];
+
+const QA=[
+ {q:"Isn't this just letting AI merge code into your repo?",a:"It merges only into an isolated epic branch, only after three independent gates, and never into main — a human owns that. The design assumes workers will be wrong sometimes; the gates are the answer. Our best evidence they work is that a wrong fix got caught and reverted before merge."},
+ {q:"What did it cost in compute / tokens?",a:"The lever is cost-to-capability matching. The high volume — watching, polling, downloading — runs on the cheapest tier; the expensive reasoning is a small minority of calls. I don't have a clean dollar figure to quote, but the whole roster design is a cost-control decision, not just a quality one."},
+ {q:"Why not just fix the flaky tests, or drop serial mode?",a:"Different problem. Flakiness is non-determinism; this campaign was about clearing blocked coverage, which is deterministic. And serial mode is often there because scenarios genuinely depend on each other — you can't always parallelize it away. This clears the debt regardless of that decision."},
+ {q:"How is this different from Dependabot / existing CI auto-fixers?",a:"Those handle fixed, low-context, plannable tasks. This handles a reshaping, high-context loop that requires classification and judgment at each step. The judgment and the re-ranking are the difference."},
+ {q:"Doesn't the human become the bottleneck?",a:"The human only touches consequential decisions and the final main merge. Everything else runs continuously. The human is an approver at the edges, not a step in every cycle."},
+ {q:"What breaks first if you scale this up?",a:"Two known failure modes from the field: the orchestrator's context overflows when you fan out to many workers, and cost explodes because the orchestrator calls on top of every worker call. Mitigations are baked in — single orchestrator, cheap workers, bounded budgets — but that's where I'd watch."},
+ {q:"How do you know quarantines aren't just hiding problems?",a:"Every quarantine is tagged to the product ticket that owns it, counted in every snapshot, and eligible to rejoin the moment its fix ships. The debt is itemized and visible. 'Done' explicitly means 'fixed or tracked,' never 'hidden.'"},
+ {q:"How long did it take?",a:"The qa-side end state landed in about two days, across six measured cycles. Your mileage varies with suite size and how gnarly the blockers are."},
+ {q:"Who owns the document, and what stops it drifting from reality?",a:"One canonical document, and a hard discipline: when the loop changes, change the document first. The retrospective is its companion so the reasoning doesn't get lost. Drift is exactly the failure the 'change the doc first' rule prevents."},
+ {q:"(PM) How do we show this is releasing value, not busywork?",a:"The primary metric is released coverage, and every cycle posts a comparable snapshot — same fields, same order. You can watch the number move in real time. That snapshot is the value report."},
+ {q:"(CTO) What's the smallest place we could try this?",a:"Pick something repetitive, high-context, and reshaping where you can define 'good enough' — a flaky-suite cleanup, a lint-debt burn-down, a dependency-migration sweep. Write the procedure down first, run it with a cheap worker and one gate, and add roles only when a cycle proves you need it."}
+];
+
+(function(){
+  const total=SLIDES.length;
+  let i=0;
+  const $=id=>document.getElementById(id);
+  const progress=$('progress'), clock=$('clock'), pace=$('pace');
+  const acts=Array.from(document.querySelectorAll('#actrail .a'));
+
+  function fmt(s){s=Math.max(0,Math.round(s));const m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0');}
+
+  function render(){
+    const s=SLIDES[i];
+    $('badgeAct').textContent=s.act;
+    $('slideNo').textContent='Slide '+String(s.n).padStart(2,'0')+' / '+total;
+    $('slideTime').innerHTML='this slide <b>'+s.dur+'</b> · aim to finish by <b>'+s.cum+'</b>';
+    $('onscreen').textContent=s.title;
+    $('talk').innerHTML=s.talk;
+    // re-trigger fade
+    const t=$('talk');t.style.animation='none';void t.offsetWidth;t.style.animation='';
+    const b=$('bridge');
+    if(s.bridge){b.style.display='';$('bridgeText').textContent=' '+s.bridge;}else{b.style.display='none';}
+    // coming up
+    const cu=$('comingup');
+    if(i<total-1){const nx=SLIDES[i+1];cu.innerHTML='<b>Slide '+String(nx.n).padStart(2,'0')+'</b>'+nx.title;}
+    else{cu.innerHTML='<b>END</b>Open the floor for questions — press Q for prep.';}
+    // act rail
+    acts.forEach(a=>{const on=a.getAttribute('data-act')===s.act;a.classList.toggle('on',on);});
+    // progress + nav
+    progress.style.width=(i/(total-1)*100)+'%';
+    $('prev').disabled=(i===0);$('next').disabled=(i===total-1);
+    $('stage').scrollTop=0;
+    updatePace();
+  }
+  function go(n){i=Math.max(0,Math.min(total-1,n));render();}
+
+  // ---- timer ----
+  let running=false, accMs=0, startAt=0;
+  function elapsedMs(){return accMs+(running?(performance.now()-startAt):0);}
+  function toggleTimer(){
+    if(running){accMs=elapsedMs();running=false;$('tstart').textContent='Start';clock.classList.remove('running');}
+    else{startAt=performance.now();running=true;$('tstart').textContent='Pause';clock.classList.add('running');}
+  }
+  function resetTimer(){running=false;accMs=0;$('tstart').textContent='Start';clock.classList.remove('running');clock.textContent='0:00';updatePace();}
+  function updatePace(){
+    const el=elapsedMs()/1000;
+    clock.textContent=fmt(el);
+    const s=SLIDES[i];
+    const prevCum=i>0?SLIDES[i-1].cumS:0;
+    const endCum=s.cumS;
+    pace.className='pace';
+    if(!running && el<1){pace.textContent='timer ready';return;}
+    if(el<prevCum-3){pace.classList.add('ahead');pace.textContent='ahead '+fmt(prevCum-el);}
+    else if(el<=endCum){pace.classList.add('ontrack');pace.textContent='on track';}
+    else{const over=el-endCum;pace.classList.add(over>90?'late':'behind');pace.textContent='behind '+fmt(over);}
+  }
+  setInterval(()=>{clock.textContent=fmt(elapsedMs()/1000);if(running)updatePace();},500);
+
+  // ---- overlay ----
+  function buildOverlay(){
+    $('pfList').innerHTML=PREFLIGHT.map(x=>'<li>'+x+'</li>').join('');
+    $('qaList').innerHTML=QA.map(x=>'<div class="qitem"><div class="q"><span class="qmark">Q</span>'+x.q+'</div><div class="a">'+x.a+'</div></div>').join('');
+  }
+  function toggleOverlay(force){
+    const o=$('overlay');const open=force!==undefined?force:!o.classList.contains('open');
+    o.classList.toggle('open',open);
+  }
+
+  // ---- events ----
+  $('next').addEventListener('click',()=>go(i+1));
+  $('prev').addEventListener('click',()=>go(i-1));
+  $('tstart').addEventListener('click',toggleTimer);
+  $('treset').addEventListener('click',resetTimer);
+  $('closeOverlay').addEventListener('click',()=>toggleOverlay(false));
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){toggleOverlay(false);return;}
+    const tag=(e.target.tagName||'').toLowerCase();
+    if(tag==='input'||tag==='textarea')return;
+    switch(e.key){
+      case 'ArrowRight':case 'PageDown':case ' ':case 'j':e.preventDefault();go(i+1);break;
+      case 'ArrowLeft':case 'PageUp':case 'k':e.preventDefault();go(i-1);break;
+      case 'Home':go(0);break;
+      case 'End':go(total-1);break;
+      case 't':case 'T':toggleTimer();break;
+      case 'r':case 'R':resetTimer();break;
+      case 'q':case 'Q':toggleOverlay();break;
+      case 'f':case 'F':
+        if(!document.fullscreenElement){document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();}
+        else{document.exitFullscreen&&document.exitFullscreen();}
+        break;
+    }
+  });
+
+  buildOverlay();
+  render();
+})();
+</script>
+</body>
+</html>

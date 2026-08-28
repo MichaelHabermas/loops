@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Releasing Blocked Coverage — An Agent Loop That Fixes Its Own PRs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B1220; --bg-2:#0d1526; --panel:#131E33; --panel-2:#1A2640;
+  --line:#24314d; --line-soft:#1b2740;
+  --ink:#EAF0FA; --ink-dim:#9AA9C4; --ink-faint:#61708f;
+  /* status system — this is the subject's own vocabulary */
+  --pass:#34D399; --blocked:#F5B544; --fail:#FB6E7E; --quarantine:#B08BFF;
+  --signal:#46B7FF;
+  --maxw:1120px;
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:
+    radial-gradient(1200px 700px at 80% -10%, #10203b 0%, rgba(16,32,59,0) 55%),
+    radial-gradient(900px 600px at -5% 110%, #16112b 0%, rgba(22,17,43,0) 50%),
+    var(--bg);
+  color:var(--ink);
+  font-family:'IBM Plex Sans',system-ui,-apple-system,sans-serif;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+/* faint instrument grid, static */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(var(--line-soft) 1px,transparent 1px),linear-gradient(90deg,var(--line-soft) 1px,transparent 1px);
+  background-size:64px 64px;opacity:.14;
+  mask-image:radial-gradient(120% 120% at 50% 40%,#000 40%,transparent 100%);
+}
+
+/* ---------- deck / slides ---------- */
+.deck{position:relative;height:100vh;width:100vw;z-index:1}
+.slide{
+  position:absolute;inset:0;display:none;
+  padding:clamp(28px,6vh,72px) clamp(28px,7vw,110px);
+  align-items:center;
+}
+.slide.is-active{display:flex}
+.slide-inner{width:100%;max-width:var(--maxw);margin:0 auto}
+.slide.is-active .anim{animation:rise .6s var(--ease) both}
+.slide.is-active .anim.d1{animation-delay:.06s}
+.slide.is-active .anim.d2{animation-delay:.13s}
+.slide.is-active .anim.d3{animation-delay:.2s}
+.slide.is-active .anim.d4{animation-delay:.27s}
+.slide.is-active .anim.d5{animation-delay:.34s}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+/* ---------- typography ---------- */
+.eyebrow{
+  font-family:'IBM Plex Mono',monospace;font-size:.78rem;letter-spacing:.22em;
+  text-transform:uppercase;color:var(--signal);margin-bottom:1.1rem;display:flex;gap:.7rem;align-items:center;
+}
+.eyebrow .tick{width:26px;height:1px;background:var(--signal);opacity:.7}
+.title{
+  font-family:'Space Grotesk',sans-serif;font-weight:600;line-height:1.03;
+  font-size:clamp(2rem,4.6vw,3.9rem);letter-spacing:-.02em;color:var(--ink);
+}
+.title .u{color:var(--signal)}
+.big{
+  font-family:'Space Grotesk',sans-serif;font-weight:600;line-height:1.05;
+  font-size:clamp(2.3rem,5.6vw,4.7rem);letter-spacing:-.025em;
+}
+.lead{font-size:clamp(1.05rem,1.7vw,1.42rem);line-height:1.5;color:var(--ink-dim);max-width:60ch;margin-top:1.2rem}
+.lead.tight{margin-top:.9rem}
+.lead strong,.body strong{color:var(--ink);font-weight:600}
+.body{font-size:clamp(1rem,1.4vw,1.18rem);line-height:1.6;color:var(--ink-dim);max-width:64ch}
+.kicker{font-family:'IBM Plex Mono',monospace;color:var(--ink-faint);font-size:.82rem;letter-spacing:.04em;margin-top:1.4rem}
+.hl-amber{color:var(--blocked)} .hl-green{color:var(--pass)} .hl-red{color:var(--fail)}
+.hl-violet{color:var(--quarantine)} .hl-signal{color:var(--signal)}
+
+/* ---------- components ---------- */
+.grid{display:grid;gap:18px;margin-top:2rem}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.card{
+  background:linear-gradient(180deg,var(--panel) 0%,var(--bg-2) 100%);
+  border:1px solid var(--line);border-radius:14px;padding:22px 22px;
+}
+.card h3{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:1.15rem;margin-bottom:.5rem;letter-spacing:-.01em}
+.card p{color:var(--ink-dim);font-size:.98rem;line-height:1.5}
+.card .num{font-family:'IBM Plex Mono',monospace;color:var(--signal);font-size:.82rem;letter-spacing:.1em;display:block;margin-bottom:.6rem}
+
+.stat{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(2.4rem,5vw,3.6rem);line-height:1;letter-spacing:-.03em}
+.stat.amber{color:var(--blocked)} .stat.red{color:var(--fail)} .stat.green{color:var(--pass)} .stat.signal{color:var(--signal)}
+.statlabel{color:var(--ink-dim);font-size:.98rem;margin-top:.7rem;line-height:1.45}
+.statsrc{font-family:'IBM Plex Mono',monospace;color:var(--ink-faint);font-size:.72rem;margin-top:.6rem;letter-spacing:.03em}
+
+.quote{
+  font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:clamp(1.5rem,3vw,2.4rem);
+  line-height:1.25;letter-spacing:-.015em;border-left:3px solid var(--signal);padding-left:1.3rem;color:var(--ink);
+}
+
+/* status legend chips */
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:1.8rem}
+.chip{
+  font-family:'IBM Plex Mono',monospace;font-size:.8rem;letter-spacing:.04em;
+  display:inline-flex;align-items:center;gap:.55rem;padding:.5rem .85rem;border-radius:999px;
+  background:var(--panel);border:1px solid var(--line);color:var(--ink-dim);
+}
+.chip .dot{width:9px;height:9px;border-radius:50%}
+.chip.pass .dot{background:var(--pass)} .chip.blocked .dot{background:var(--blocked)}
+.chip.fail .dot{background:var(--fail)} .chip.quarantine .dot{background:var(--quarantine)}
+
+/* baseline table */
+.tbl{margin-top:2rem;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-variant-numeric:tabular-nums;max-width:640px}
+.tbl-row{display:grid;grid-template-columns:1.2fr repeat(4,1fr);align-items:center}
+.tbl-row>div{padding:14px 16px;border-bottom:1px solid var(--line-soft)}
+.tbl-head>div{background:var(--panel);font-family:'IBM Plex Mono',monospace;font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint)}
+.tbl-row:last-child>div{border-bottom:none}
+.tbl .env{font-family:'IBM Plex Mono',monospace;color:var(--ink)}
+.tbl .v{font-family:'Space Grotesk',sans-serif;font-weight:600;color:var(--ink)}
+.tbl .v.skip{color:var(--blocked)} .tbl .v.fail{color:var(--fail)}
+.tbl-note{font-family:'IBM Plex Mono',monospace;color:var(--ink-faint);font-size:.78rem;margin-top:.9rem}
+
+/* serial cascade viz */
+.cascade{display:flex;flex-direction:column;gap:8px;margin-top:1.6rem;max-width:440px}
+.scn{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel);font-family:'IBM Plex Mono',monospace;font-size:.86rem;color:var(--ink-dim)}
+.scn .s{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+.scn.pass .s{background:var(--pass)} .scn.pass{color:var(--ink)}
+.scn.fail .s{background:var(--fail)} .scn.fail{color:var(--ink);border-color:color-mix(in srgb,var(--fail) 45%,var(--line))}
+.scn.blocked{opacity:.55;border-style:dashed}
+.scn.blocked .s{background:var(--blocked)}
+.scn .tag{margin-left:auto;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-faint)}
+
+/* role table */
+.roles{display:grid;grid-template-columns:1fr;gap:10px;margin-top:1.8rem}
+.role{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;padding:13px 16px;border:1px solid var(--line);border-radius:11px;background:var(--panel)}
+.role .rname{font-family:'Space Grotesk',sans-serif;font-weight:600;color:var(--ink);font-size:1rem;min-width:170px}
+.role .rdesc{color:var(--ink-dim);font-size:.92rem;line-height:1.4}
+.role .rcost{font-family:'IBM Plex Mono',monospace;font-size:.72rem;letter-spacing:.06em;color:var(--ink-faint);white-space:nowrap;text-align:right}
+.role.orch{border-color:color-mix(in srgb,var(--signal) 40%,var(--line))}
+.role.orch .rname{color:var(--signal)}
+.role.human{border-color:color-mix(in srgb,var(--pass) 35%,var(--line))}
+.role.human .rname{color:var(--pass)}
+
+/* gates */
+.gates{display:flex;gap:16px;margin-top:2rem;flex-wrap:wrap}
+.gate{flex:1;min-width:200px;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:20px;position:relative}
+.gate .gn{font-family:'IBM Plex Mono',monospace;color:var(--signal);font-size:.78rem;letter-spacing:.12em}
+.gate h3{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:1.18rem;margin:.5rem 0 .5rem}
+.gate p{color:var(--ink-dim);font-size:.92rem;line-height:1.45}
+.gate::after{content:"→";position:absolute;right:-14px;top:50%;transform:translateY(-50%);color:var(--ink-faint);font-size:1.1rem}
+.gate:last-child::after{content:""}
+
+/* patterns row */
+.patterns{display:flex;gap:14px;margin-top:2rem;flex-wrap:wrap}
+.pat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;flex:1;min-width:220px}
+.pat .pt{font-family:'IBM Plex Mono',monospace;font-size:.72rem;letter-spacing:.08em;color:var(--ink-faint);text-transform:uppercase}
+.pat h3{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:1.12rem;margin:.4rem 0;color:var(--signal)}
+.pat p{color:var(--ink-dim);font-size:.9rem;line-height:1.42}
+
+/* ---------- the loop (signature) ---------- */
+.loopwrap{display:grid;grid-template-columns:1.1fr .9fr;gap:34px;align-items:center;margin-top:1rem}
+.loopsvg{width:100%;height:auto;max-height:62vh}
+.node circle{fill:var(--panel-2);stroke:var(--signal);stroke-width:1.6}
+.node .nnum{fill:var(--signal);font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500}
+.node .nlbl{fill:var(--ink);font-family:'IBM Plex Mono',monospace;font-size:12.5px;letter-spacing:.02em}
+.node .nlbl.sub{fill:var(--ink-faint);font-size:10.5px}
+.ring{fill:none;stroke:var(--line);stroke-width:2}
+.ring-signal{fill:none;stroke:var(--signal);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:52 260;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--signal) 60%,transparent));animation:trace 5.5s linear infinite}
+@keyframes trace{to{stroke-dashoffset:-312}}
+.loopcenter .ct{fill:var(--ink);font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:15px;letter-spacing:.02em}
+.loopcenter .cs{fill:var(--ink-faint);font-family:'IBM Plex Mono',monospace;font-size:10.5px}
+.decision{fill:color-mix(in srgb,var(--pass) 14%,var(--panel));stroke:var(--pass);stroke-width:1.4}
+.decision text{fill:var(--pass);font-family:'IBM Plex Mono',monospace;font-size:11px}
+.looplist{list-style:none;display:flex;flex-direction:column;gap:11px}
+.looplist li{display:flex;gap:13px;align-items:flex-start;color:var(--ink-dim);font-size:.96rem;line-height:1.4}
+.looplist .li-n{font-family:'IBM Plex Mono',monospace;color:var(--signal);font-size:.82rem;min-width:22px;padding-top:.15rem}
+.looplist strong{color:var(--ink);font-weight:600}
+
+/* ---------- results chart ---------- */
+.chart{display:flex;align-items:flex-end;gap:clamp(12px,3vw,40px);height:min(46vh,320px);margin-top:2.2rem;padding-bottom:38px;position:relative;max-width:840px}
+.chart::after{content:"";position:absolute;left:0;right:0;bottom:36px;height:1px;background:var(--line)}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;height:100%}
+.bar .col{width:min(72px,7vw);border-radius:6px 6px 0 0;background:linear-gradient(180deg,var(--blocked),color-mix(in srgb,var(--blocked) 55%,var(--bg)));position:relative;animation:grow .8s var(--ease) both}
+.bar.zero .col{background:var(--pass);box-shadow:0 0 18px color-mix(in srgb,var(--pass) 55%,transparent)}
+@keyframes grow{from{transform:scaleY(0);opacity:.3}to{transform:scaleY(1);opacity:1}}
+.bar .col{transform-origin:bottom}
+.bar .val{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.5rem;margin-bottom:.5rem;color:var(--blocked)}
+.bar.zero .val{color:var(--pass)}
+.bar .cyc{position:absolute;bottom:-30px;font-family:'IBM Plex Mono',monospace;font-size:.74rem;color:var(--ink-faint);white-space:nowrap}
+
+/* ---------- title slide ---------- */
+.title-slide .slide-inner{max-width:960px}
+.title-badge{
+  font-family:'IBM Plex Mono',monospace;font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--signal);border:1px solid color-mix(in srgb,var(--signal) 40%,var(--line));
+  padding:.5rem .9rem;border-radius:999px;display:inline-flex;gap:.6rem;align-items:center;
+}
+.title-badge .dot{width:8px;height:8px;border-radius:50%;background:var(--signal);box-shadow:0 0 10px var(--signal)}
+.maintitle{
+  font-family:'Space Grotesk',sans-serif;font-weight:700;letter-spacing:-.03em;line-height:1.02;
+  font-size:clamp(2.6rem,6.4vw,5.3rem);margin:1.8rem 0 1.2rem;
+}
+.maintitle .u{color:var(--signal)}
+.subtitle{font-size:clamp(1.1rem,2vw,1.5rem);color:var(--ink-dim);max-width:60ch;line-height:1.5}
+.title-meta{margin-top:2.6rem;font-family:'IBM Plex Mono',monospace;font-size:.86rem;color:var(--ink-faint);letter-spacing:.03em;display:flex;gap:1.4rem;flex-wrap:wrap}
+.title-legend{margin-top:2rem}
+
+/* ---------- HUD ---------- */
+.progress{position:fixed;top:0;left:0;height:3px;background:var(--signal);width:0;z-index:20;transition:width .4s var(--ease);box-shadow:0 0 10px var(--signal)}
+.hud{position:fixed;left:0;right:0;bottom:0;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(20px,4vw,42px);font-family:'IBM Plex Mono',monospace;font-size:.74rem;letter-spacing:.08em;color:var(--ink-faint);z-index:20;pointer-events:none}
+.hud .section-ind{display:flex;gap:14px;align-items:center}
+.hud .section-ind .act{text-transform:uppercase;transition:color .3s}
+.hud .section-ind .act.on{color:var(--signal)}
+.hud .section-ind .sep{opacity:.4}
+.counter{font-variant-numeric:tabular-nums}
+.nav{position:fixed;bottom:52px;right:clamp(20px,4vw,42px);display:flex;gap:10px;z-index:21}
+.nav-btn{
+  width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 80%,transparent);
+  color:var(--ink-dim);cursor:pointer;font-size:1.1rem;display:grid;place-items:center;backdrop-filter:blur(6px);transition:.18s;
+}
+.nav-btn:hover{border-color:var(--signal);color:var(--signal)}
+.nav-btn:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.help{position:fixed;top:16px;right:clamp(20px,4vw,42px);font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--ink-faint);z-index:20;opacity:.7}
+.help kbd{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1px 6px;color:var(--ink-dim)}
+
+@media (max-width:820px){
+  .g2,.g3{grid-template-columns:1fr}
+  .loopwrap{grid-template-columns:1fr}
+  .tbl-row{grid-template-columns:1fr repeat(4,1fr)}
+  .role{grid-template-columns:1fr;gap:6px}
+  .role .rcost{text-align:left}
+  .gate::after{content:""}
+  .help{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .slide.is-active .anim{animation:none}
+  .ring-signal{animation:none;stroke-dasharray:none;opacity:.5}
+  .bar .col{animation:none}
+  .progress{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="help">Navigate: <kbd>←</kbd> <kbd>→</kbd> · Fullscreen: <kbd>F</kbd></div>
+
+<div class="deck" id="deck">
+
+  <!-- 1 · TITLE -->
+  <section class="slide title-slide is-active" data-section="Intro">
+    <div class="slide-inner">
+      <span class="title-badge anim"><span class="dot"></span>Loop Engineering · Cross-functional briefing</span>
+      <h1 class="maintitle anim d1">Releasing blocked coverage:<br>an agent loop that <span class="u">fixes its own PRs</span></h1>
+      <p class="subtitle anim d2">How a nightly, self-blocking E2E suite got cleared to zero — not by fixing failures faster, but by writing the procedure down once and running it as a loop.</p>
+      <div class="title-legend legend anim d3">
+        <span class="chip pass"><span class="dot"></span>passed / released</span>
+        <span class="chip blocked"><span class="dot"></span>blocked / skipped</span>
+        <span class="chip fail"><span class="dot"></span>failed</span>
+        <span class="chip quarantine"><span class="dot"></span>quarantined</span>
+      </div>
+      <div class="title-meta anim d4"><span>Problem → Why → What → How</span><span>45 min + questions</span></div>
+    </div>
+  </section>
+
+  <!-- ============ ACT 1 · PROBLEM ============ -->
+
+  <!-- 2 -->
+  <section class="slide" data-section="Problem">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>The problem · 01</div>
+      <h2 class="big anim d1">Every morning,<br>the suite is <span class="hl-red">red</span>.</h2>
+      <p class="lead anim d2">The nightly end-to-end run finishes, posts its result to a Slack alerts channel, and most mornings the news is bad. Someone opens the thread, sighs, and starts triaging. Again.</p>
+      <p class="kicker anim d3">This is the part everyone recognizes. The interesting part is <span class="hl-signal">why it stays red.</span></p>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide" data-section="Problem">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>The problem · 02</div>
+      <h2 class="title anim d1">The setup is ordinary</h2>
+      <div class="grid g3 anim d2">
+        <div class="card"><span class="num">SUITE</span><h3>Playwright E2E</h3><p>A browser end-to-end suite covering the real user flows, run nightly against two environments.</p></div>
+        <div class="card"><span class="num">SIGNAL</span><h3>Slack alerts</h3><p>Results land in an alerts channel — pass counts, fail counts, and a large "skipped" bucket.</p></div>
+        <div class="card"><span class="num">REALITY</span><h3>Coverage rots</h3><p>Reds pile up, nobody has a spare week, and the suite quietly stops meaning anything.</p></div>
+      </div>
+      <p class="kicker anim d3">Ordinary setup. The trap is hiding in that "skipped" bucket.</p>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide" data-section="Problem">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>The problem · 03</div>
+      <h2 class="title anim d1">Read the baseline the way<br>everyone reads it</h2>
+      <div class="tbl anim d2">
+        <div class="tbl-row tbl-head"><div>Environment</div><div>Passed</div><div>Failed</div><div>Flaky</div><div>Skipped</div></div>
+        <div class="tbl-row"><div class="env">qa</div><div class="v">133</div><div class="v fail">1</div><div class="v">2</div><div class="v skip">79</div></div>
+        <div class="tbl-row"><div class="env">demo</div><div class="v">101</div><div class="v fail">1</div><div class="v">2</div><div class="v skip">111</div></div>
+      </div>
+      <p class="lead tight anim d3">"One failure, mostly fine, a lot skipped." That reading is wrong — and the wrongness <em>is</em> the problem.</p>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide" data-section="Problem">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>The problem · 04</div>
+      <h2 class="title anim d1">Serial mode: one red<br>skips the rest</h2>
+      <div class="grid g2" style="align-items:center">
+        <div class="cascade anim d2">
+          <div class="scn pass"><span class="s"></span>login flow<span class="tag">pass</span></div>
+          <div class="scn fail"><span class="s"></span>dashboard loads<span class="tag">fail</span></div>
+          <div class="scn blocked"><span class="s"></span>create report<span class="tag">skipped</span></div>
+          <div class="scn blocked"><span class="s"></span>share report<span class="tag">skipped</span></div>
+          <div class="scn blocked"><span class="s"></span>export CSV<span class="tag">skipped</span></div>
+        </div>
+        <div class="anim d3">
+          <p class="body">Scenarios run <strong>in order</strong>. Playwright's own docs are blunt: in serial mode, if one test fails, <span class="hl-red">all subsequent tests are skipped</span>.</p>
+          <p class="body" style="margin-top:1rem">That one red doesn't cost you one scenario. It costs you <span class="hl-amber">everything behind it in the file.</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide" data-section="Problem">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>The problem · 05</div>
+      <h2 class="big anim d1">So "skipped" is a lie.</h2>
+      <p class="lead anim d2">Most of that bucket isn't a choice. It's coverage <span class="hl-amber">held hostage</span> behind a handful of reds. The number to move was never "failures fixed" —</p>
+      <p class="quote anim d3" style="margin-top:1.6rem">it's <span class="hl-green">blocked scenarios released.</span></p>
+      <p class="kicker anim d4">Clear the right failure and a dozen scenarios come back online. Clear the wrong one and you free up one.</p>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide" data-section="Problem">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>The problem · 06</div>
+      <h2 class="title anim d1">And the target won't hold still</h2>
+      <p class="lead anim d2">Release one blocker and the scenario behind it <em>finally runs</em> — and it might be red too. A failure that was <span class="hl-red">completely invisible</span> while it sat in the queue.</p>
+      <div class="grid g3 anim d3" style="margin-top:1.8rem">
+        <div class="card"><span class="num">FIX ONE</span><p>The file re-runs further than before.</p></div>
+        <div class="card"><span class="num">BOARD SHIFTS</span><p>New reds appear that nobody could see.</p></div>
+        <div class="card"><span class="num">RE-RANK</span><p>The plan you made this morning is already stale.</p></div>
+      </div>
+      <p class="kicker anim d4">There's no fixed backlog to burn down. There's a board that rearranges itself every time you touch it.</p>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide" data-section="Problem">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>The problem, in one sentence</div>
+      <p class="quote anim d1" style="font-size:clamp(1.6rem,3.4vw,2.7rem)">A nightly, serial-blocked E2E suite where the real goal is releasing hostage coverage, the target reshapes after every fix, and nobody wants to run that reshaping loop by hand every night.</p>
+    </div>
+  </section>
+
+  <!-- ============ ACT 2 · WHY ============ -->
+
+  <!-- 9 -->
+  <section class="slide" data-section="Why">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>Why it matters · 01</div>
+      <h2 class="title anim d1">This is an expensive kind of red</h2>
+      <div class="grid g3 anim d2">
+        <div class="card"><div class="stat amber">6–8h</div><div class="statlabel">per developer, per week, lost to flaky and false-failing tests.</div><div class="statsrc">Spotify eng. survey, 2023</div></div>
+        <div class="card"><div class="stat amber">84%</div><div class="statlabel">of CI pass→fail transitions caused by flaky tests, not real bugs.</div><div class="statsrc">Google study</div></div>
+        <div class="card"><div class="stat amber">~$2.5M</div><div class="statlabel">a year, the estimated productivity loss for a 100-engineer team.</div><div class="statsrc">Industry benchmarks, 2026</div></div>
+      </div>
+      <p class="kicker anim d3">Unreliable and blocked tests are a quiet, seven-figure tax. Everyone's paying it; almost nobody has it on a slide.</p>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide" data-section="Why">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>Why it matters · 02</div>
+      <h2 class="title anim d1">The real cost is trust</h2>
+      <p class="lead anim d2">The dollar figure is the visible cost. The compounding one is a feedback loop:</p>
+      <div class="grid g2 anim d3" style="margin-top:1.6rem">
+        <div class="card"><span class="num">01 → 02</span><p>Tests are unreliable, so engineers stop trusting them.</p></div>
+        <div class="card"><span class="num">02 → 03</span><p>Untrusted tests don't get written, so coverage decays.</p></div>
+        <div class="card"><span class="num">03 → 04</span><p>Thin coverage means the suite catches less, so trust drops further.</p></div>
+        <div class="card"><span class="num">04 → 01</span><p>And around again — the suite becomes decoration.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide" data-section="Why">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>Why it's hard · 03</div>
+      <h2 class="title anim d1">Why <span class="hl-signal">here</span> specifically</h2>
+      <div class="grid g2 anim d2">
+        <div class="card"><span class="num">A NORMAL BUG LIST</span><p>Is a checklist. Fixed set, knowable size, you burn it down. Progress is linear and plannable.</p></div>
+        <div class="card" style="border-color:color-mix(in srgb,var(--blocked) 35%,var(--line))"><span class="num" style="color:var(--blocked)">A SERIAL-BLOCKED SUITE</span><p>Is a hostage negotiation. Every release exposes new hostages you couldn't see. The set is unknowable until you act.</p></div>
+      </div>
+      <p class="kicker anim d3">You're not working a list. You're working a <span class="hl-amber">non-stationary</span> problem — and those don't yield to a plan, they yield to a loop.</p>
+    </div>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide" data-section="Why">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>Why not just grind it out · 04</div>
+      <h2 class="title anim d1">It's the exact shape<br>humans are worst at</h2>
+      <div class="grid g2 anim d2">
+        <div class="card"><span class="num">REPETITIVE</span><p>The same pick → fix → verify → measure shape, over and over.</p></div>
+        <div class="card"><span class="num">HIGH-CONTEXT</span><p>Each step needs real understanding — not a rule you can hand to a script.</p></div>
+        <div class="card"><span class="num">RESHAPING</span><p>The board changes after every action, so attention never gets to rest.</p></div>
+        <div class="card"><span class="num">NIGHTLY</span><p>It never ends. It's the night-shift grind that burns your most senior people.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 -->
+  <section class="slide" data-section="Why">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>Why now · 05</div>
+      <h2 class="big anim d1">Agents can run a bounded<br>loop now — <span class="hl-signal">if you give<br>them the structure.</span></h2>
+      <p class="lead anim d2">The capability finally exists to hand a well-specified, repetitive, high-context loop to AI. But capability alone fails — 40% of multi-agent pilots do. The difference between the ones that work and the ones that don't is <strong>structure</strong>.</p>
+      <p class="kicker anim d3">That structure is the rest of this talk.</p>
+    </div>
+  </section>
+
+  <!-- ============ ACT 3 · WHAT ============ -->
+
+  <!-- 14 -->
+  <section class="slide" data-section="What">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>The idea · 01</div>
+      <h2 class="title anim d1">Loop engineering</h2>
+      <p class="lead anim d2">Solve a repetitive, high-context problem by <strong>writing the procedure down once</strong> — as a declarative document that states what to do at any step — then running that document as a loop.</p>
+      <p class="quote anim d3" style="margin-top:1.6rem">The document isn't a description of the process.<br>It <span class="hl-signal">is</span> the process.</p>
+      <p class="kicker anim d4">When the loop changes, you change the document first. Everything else reads from it.</p>
+    </div>
+  </section>
+
+  <!-- 15 -->
+  <section class="slide" data-section="What">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>The idea · 02</div>
+      <h2 class="title anim d1">A written procedure beats<br>a framework</h2>
+      <div class="grid g2 anim d2">
+        <div class="card"><span class="num">FRAMEWORK</span><p>Encodes the process in a graph of nodes. Now intent lives in two places — the code and your head — and they drift. Changing one step means traversing layers.</p></div>
+        <div class="card" style="border-color:color-mix(in srgb,var(--signal) 35%,var(--line))"><span class="num" style="color:var(--signal)">DOCUMENT-IN-CONTEXT</span><p>Hand the orchestrator the whole procedure as context. Nothing to traverse, nothing to keep in sync, and the entire loop is legible to anyone who opens the file.</p></div>
+      </div>
+      <p class="kicker anim d3">For procedural work, the field is converging on the same answer: put the procedure <span class="hl-signal">in context</span>, not in scaffolding.</p>
+    </div>
+  </section>
+
+  <!-- 16 -->
+  <section class="slide" data-section="What">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>The idea · 03 · the metric</div>
+      <h2 class="title anim d1">Pick the number that matches<br>the <span class="hl-signal">real</span> goal</h2>
+      <div class="grid g2 anim d2" style="margin-top:1.8rem">
+        <div class="card"><span class="num" style="color:var(--fail)">THE OBVIOUS NUMBER</span><h3 class="hl-red">Failures fixed</h3><p>Visible, satisfying, and <em>wrong</em>. Optimizing it can leave real coverage dark.</p></div>
+        <div class="card" style="border-color:color-mix(in srgb,var(--pass) 35%,var(--line))"><span class="num" style="color:var(--pass)">THE RIGHT NUMBER</span><h3 class="hl-green">Blocked scenarios released</h3><p>Reflects the real outcome. It defines "done" <em>and</em> drives ordering.</p></div>
+      </div>
+      <p class="kicker anim d3">Get this wrong and the loop efficiently produces the wrong thing. It's the first decision, not a detail.</p>
+    </div>
+  </section>
+
+  <!-- 17 -->
+  <section class="slide" data-section="What">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>The idea · 04 · the orchestrator</div>
+      <h2 class="title anim d1">One orchestrator that judges,<br>never implements</h2>
+      <p class="lead anim d2">A single agent owns the <strong>decisions</strong>: what to work on next, how to classify it, whether the work meets the bar, whether the loop is done. It never writes a fix, runs a measurement, or babysits a job.</p>
+      <p class="kicker anim d3">Keeping the judge's hands clean keeps its context uncluttered and its judgment consistent across every cycle. This is single responsibility, applied to an agent.</p>
+    </div>
+  </section>
+
+  <!-- 18 -->
+  <section class="slide" data-section="What">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>The idea · 05 · the cast</div>
+      <h2 class="title anim d1">A cast priced to the job</h2>
+      <div class="roles anim d2">
+        <div class="role orch"><span class="rname">Orchestrator / judge</span><span class="rdesc">Picks targets, classifies, judges output, decides done</span><span class="rcost">strong reasoning</span></div>
+        <div class="role"><span class="rname">Mechanical worker</span><span class="rdesc">The bulk of routine fixes and tooling — the cheap, competent hands</span><span class="rcost">cheap</span></div>
+        <div class="role"><span class="rname">Reviewer</span><span class="rdesc">Adversarial critique of every change; root-cause when the cause is unclear</span><span class="rcost">mid</span></div>
+        <div class="role"><span class="rname">Escalation / taste</span><span class="rdesc">User-facing fixes and anything the mechanical worker can't clear</span><span class="rcost">expensive · sparingly</span></div>
+        <div class="role"><span class="rname">Watcher</span><span class="rdesc">Poll runs, download shards, check status — high volume, low value</span><span class="rcost">cheapest</span></div>
+        <div class="role human"><span class="rname">Human</span><span class="rdesc">Consequential decisions and the final, irreversible merge to main</span><span class="rcost">—</span></div>
+      </div>
+      <p class="kicker anim d3">Two failure modes to avoid: an expensive model on watching (waste), a cheap model on taste (failure).</p>
+    </div>
+  </section>
+
+  <!-- 19 -->
+  <section class="slide" data-section="What">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>The idea · 06 · the gates</div>
+      <h2 class="title anim d1">Three gates before anything merges</h2>
+      <div class="gates anim d2">
+        <div class="gate"><div class="gn">GATE 1</div><h3>Verify</h3><p>Prove the change does what it claims, against a realistic target.</p></div>
+        <div class="gate"><div class="gn">GATE 2</div><h3>Adversarial review</h3><p>A reviewer that actively tries to break it — separate from the author.</p></div>
+        <div class="gate"><div class="gn">GATE 3</div><h3>PR bot 5/5</h3><p>An objective automated score the change must hit. Below it, findings feed back.</p></div>
+      </div>
+      <p class="kicker anim d3">Three gates, three different failure modes. The reviewer and the bot don't substitute for each other — <span class="hl-signal">both must pass.</span></p>
+    </div>
+  </section>
+
+  <!-- 20 -->
+  <section class="slide" data-section="What">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>The idea · 07 · the human</div>
+      <h2 class="title anim d1">A human at the<br>consequential edges</h2>
+      <p class="lead anim d2">The loop runs itself, but <strong>stops itself</strong> for anything it shouldn't decide alone:</p>
+      <div class="grid g2 anim d3" style="margin-top:1.6rem">
+        <div class="card"><p>Product-behavior changes beyond test hooks</p></div>
+        <div class="card"><p>Schema and structural migrations</p></div>
+        <div class="card"><p>Unanticipated quarantines</p></div>
+        <div class="card"><p>Campaign closure and the merge to main</p></div>
+      </div>
+      <p class="kicker anim d4">Autonomy inside the guardrails; a human <span class="hl-green">at</span> the guardrails.</p>
+    </div>
+  </section>
+
+  <!-- 21 -->
+  <section class="slide" data-section="What">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>The idea · 08 · nothing exotic</div>
+      <h2 class="title anim d1">It's known patterns, composed</h2>
+      <div class="patterns anim d2">
+        <div class="pat"><div class="pt">Pattern</div><h3>Orchestrator–workers</h3><p>A central agent decomposes work and delegates to specialists.</p></div>
+        <div class="pat"><div class="pt">Pattern</div><h3>Evaluator–optimizer</h3><p>A reviewer critiques, the worker revises, repeat until the bar is met.</p></div>
+        <div class="pat"><div class="pt">Pattern</div><h3>Human-in-the-loop</h3><p>Checkpoints for the consequential, irreversible calls.</p></div>
+      </div>
+      <p class="kicker anim d3">None of it is novel. The engineering is in <span class="hl-signal">composing</span> them around the right metric — and naming them is what makes the design reviewable.</p>
+    </div>
+  </section>
+
+  <!-- ============ ACT 4 · HOW ============ -->
+
+  <!-- 22 -->
+  <section class="slide" data-section="How">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>How it runs · 01 · step zero</div>
+      <h2 class="title anim d1">Build the instrument<br>before you measure</h2>
+      <p class="lead anim d2">The raw report couldn't see the thing that mattered — its "skipped" bucket mixed <span class="hl-amber">deliberate skips</span> with <span class="hl-amber">serial-blocked</span> scenarios, and only the second was the target.</p>
+      <p class="body anim d3" style="margin-top:1.2rem">So the campaign's <strong>first ticket</strong> built a splitter to tell them apart — and it went through the same verify → review → merge path as every fix after it. Its merge produced the first real snapshot, which became the first ranked list.</p>
+      <p class="kicker anim d4">You cannot manage what you cannot measure. Building the measurement isn't setup — it's the first unit of work.</p>
+    </div>
+  </section>
+
+  <!-- 23 · THE LOOP (signature) -->
+  <section class="slide" data-section="How">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>How it runs · 02 · the loop, whole</div>
+      <div class="loopwrap">
+        <div class="anim d1">
+        <svg class="loopsvg" viewBox="0 0 800 620" xmlns="http://www.w3.org/2000/svg" aria-label="The loop diagram">
+          <circle class="ring" cx="400" cy="300" r="210"/>
+          <circle class="ring-signal" cx="400" cy="300" r="210"/>
+          <!-- center -->
+          <g class="loopcenter" text-anchor="middle">
+            <text class="ct" x="400" y="296">THE LOOP</text>
+            <text class="cs" x="400" y="318">re-ranked every cycle</text>
+          </g>
+          <!-- nodes: 8 around the ring -->
+          <g class="node" text-anchor="middle">
+            <circle cx="400" cy="90" r="34"/><text class="nnum" x="400" y="86">01</text><text class="nlbl" x="400" y="150">PICK</text>
+          </g>
+          <g class="node" text-anchor="middle">
+            <circle cx="548" cy="152" r="34"/><text class="nnum" x="548" y="148">02</text><text class="nlbl" x="548" y="106">CLASSIFY</text>
+          </g>
+          <g class="node" text-anchor="middle">
+            <circle cx="610" cy="300" r="34"/><text class="nnum" x="610" y="296">03</text><text class="nlbl" x="610" y="356">FIX /</text><text class="nlbl sub" x="610" y="372">QUARANTINE</text>
+          </g>
+          <g class="node" text-anchor="middle">
+            <circle cx="548" cy="448" r="34"/><text class="nnum" x="548" y="444">04</text><text class="nlbl" x="548" y="504">VERIFY</text>
+          </g>
+          <g class="node" text-anchor="middle">
+            <circle cx="400" cy="510" r="34"/><text class="nnum" x="400" y="506">05</text><text class="nlbl" x="400" y="566">REVIEW</text>
+          </g>
+          <g class="node" text-anchor="middle">
+            <circle cx="252" cy="448" r="34"/><text class="nnum" x="252" y="444">06</text><text class="nlbl" x="252" y="504">GATE 5/5</text>
+          </g>
+          <g class="node" text-anchor="middle">
+            <circle cx="190" cy="300" r="34"/><text class="nnum" x="190" y="296">07</text><text class="nlbl" x="190" y="356">MERGE</text>
+          </g>
+          <g class="node" text-anchor="middle">
+            <circle cx="252" cy="152" r="34"/><text class="nnum" x="252" y="148">08</text><text class="nlbl" x="252" y="106">RE-MEASURE</text>
+          </g>
+        </svg>
+        </div>
+        <div class="anim d2">
+          <ol class="looplist">
+            <li><span class="li-n">01</span><span><strong>Pick</strong> the failure blocking the most scenarios.</span></li>
+            <li><span class="li-n">02</span><span><strong>Classify</strong>: test bug, product bug, or unclear.</span></li>
+            <li><span class="li-n">03</span><span><strong>Fix</strong> it, or <strong>quarantine</strong> what's blocked by product.</span></li>
+            <li><span class="li-n">04</span><span><strong>Verify</strong> against a realistic target.</span></li>
+            <li><span class="li-n">05</span><span><strong>Review</strong> — adversarial, separate from the author.</span></li>
+            <li><span class="li-n">06</span><span><strong>Gate</strong> — merge only at a 5/5 objective score.</span></li>
+            <li><span class="li-n">07</span><span><strong>Merge</strong> into the epic branch.</span></li>
+            <li><span class="li-n">08</span><span><strong>Re-measure</strong> → snapshot → done? If not, loop.</span></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 24 -->
+  <section class="slide" data-section="How">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>How it runs · 03 · one cycle</div>
+      <h2 class="title anim d1">Pick greedily, then classify</h2>
+      <div class="grid g2 anim d2">
+        <div class="card"><span class="num">PICK</span><h3>Most scenarios unblocked</h3><p>Rank every open failure by how many scenarios sit blocked behind it. Take the top one. It's the single fix that releases the most coverage right now.</p></div>
+        <div class="card"><span class="num">CLASSIFY</span><h3>Why does it fail?</h3><p>Test bug → fix it. Product bug → contain it. Unclear → investigate root cause first, then decide. The judge rules; it doesn't guess.</p></div>
+      </div>
+      <p class="kicker anim d3">Ordering falls straight out of the metric. No separate prioritization ritual.</p>
+    </div>
+  </section>
+
+  <!-- 25 -->
+  <section class="slide" data-section="How">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>How it runs · 04 · containment</div>
+      <h2 class="title anim d1">Fix vs quarantine —<br>containment isn't defeat</h2>
+      <p class="lead anim d2">When a scenario is blocked by a <em>real product bug</em> you're not fixing this cycle, you don't leave it red and blocking. You <span class="hl-violet">quarantine</span> it:</p>
+      <div class="grid g3 anim d3" style="margin-top:1.6rem">
+        <div class="card"><span class="num">TAG</span><p>Mark it with the product ticket that owns it — machine-readable.</p></div>
+        <div class="card"><span class="num">RELEASE</span><p>The rest of the file runs again. Releasing it <em>is</em> this cycle's fix.</p></div>
+        <div class="card"><span class="num">COUNT</span><p>Quarantined count is in every snapshot, so the debt can't grow silently.</p></div>
+      </div>
+      <p class="kicker anim d4">"Done" never meant "all green." It meant every failure is <span class="hl-green">fixed</span> or a <span class="hl-violet">named, tracked, owned</span> piece of debt.</p>
+    </div>
+  </section>
+
+  <!-- 26 -->
+  <section class="slide" data-section="How">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>How it runs · 05 · the expensive lesson</div>
+      <h2 class="title anim d1">Verify what actually ran —<br>not what you asked for</h2>
+      <p class="lead anim d2">A ticket that starts <span class="hl-signal">test-only</span> can mutate into a <span class="hl-amber">product change</span> the moment a source file enters its diff. That happened. The loop kept verifying against the deployed app while the branch's change was never under test.</p>
+      <p class="body anim d3" style="margin-top:1.1rem"><strong>The cost:</strong> four dispatches, one misdiagnosis, one wrong fix reverted — before a gate caught it.</p>
+      <p class="kicker anim d4"><span class="hl-signal">The rule now:</span> re-classify on every commit. Verify what the run <em>targeted</em>, not what the command <em>said.</em></p>
+    </div>
+  </section>
+
+  <!-- 27 -->
+  <section class="slide" data-section="How">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>How it runs · 06 · the moving board</div>
+      <h2 class="title anim d1">Re-rank from every snapshot</h2>
+      <p class="lead anim d2">Every merge triggers a fresh measurement. The next pick is drawn from the <strong>new</strong> board — not the plan from an hour ago.</p>
+      <p class="quote anim d3" style="margin-top:1.6rem">That's what lets the loop chase a moving target instead of executing a stale plan.</p>
+      <p class="kicker anim d4">Each commit changes the board; the loop simply reads the new board and picks again. The reshaping stops being a problem and becomes the mechanism.</p>
+    </div>
+  </section>
+
+  <!-- 28 -->
+  <section class="slide" data-section="How">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>How it was built · 07</div>
+      <h2 class="title anim d1">Scars become rules</h2>
+      <p class="lead anim d2">The loop wasn't correct on paper and then run. It was run, it drew blood, and each scar was written back into the document as a rule — tied to the failure that earned it.</p>
+      <div class="grid g2 anim d3" style="margin-top:1.6rem">
+        <div class="card"><span class="num">A RULE THAT COST SOMETHING</span><p>"Classification is per-change, not per-label." Written the day it broke us.</p></div>
+        <div class="card"><span class="num">THE CHEAPEST RULE</span><p>"Read the note first." The canonical doc existed before the loop began — and wasn't opened. A procedure only helps if someone opens it.</p></div>
+      </div>
+      <p class="kicker anim d4">The document is living. The retrospective is its companion: the doc says <em>what to do</em>; the retro says <em>why, and what it cost to learn.</em></p>
+    </div>
+  </section>
+
+  <!-- 29 · RESULTS CHART -->
+  <section class="slide" data-section="How">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>How it ended · 08 · results</div>
+      <h2 class="title anim d1">Blocked scenarios: <span class="hl-amber">33</span> → <span class="hl-green">0</span></h2>
+      <div class="chart anim d2">
+        <div class="bar"><span class="val">33</span><div class="col" style="height:78%;animation-delay:.15s"></div><span class="cyc">cycle 1</span></div>
+        <div class="bar"><span class="val">16</span><div class="col" style="height:38%;animation-delay:.28s"></div><span class="cyc">cycle 2</span></div>
+        <div class="bar"><span class="val">9</span><div class="col" style="height:21%;animation-delay:.41s"></div><span class="cyc">cycle 3</span></div>
+        <div class="bar"><span class="val">8</span><div class="col" style="height:19%;animation-delay:.54s"></div><span class="cyc">cycle 4</span></div>
+        <div class="bar"><span class="val">5</span><div class="col" style="height:12%;animation-delay:.67s"></div><span class="cyc">cycle 5</span></div>
+        <div class="bar zero"><span class="val">0</span><div class="col" style="height:2.5%;animation-delay:.8s"></div><span class="cyc">cycle 6</span></div>
+      </div>
+      <p class="kicker anim d3" style="margin-top:1.4rem">Six measured cycles · 15 tickets merged · final suite <span class="hl-green">148 passed, 0 failed, 0 blocked</span>, 2 quarantined and tracked.</p>
+    </div>
+  </section>
+
+  <!-- 30 -->
+  <section class="slide" data-section="How">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>How it ended · 09 · did the gates earn it?</div>
+      <h2 class="title anim d1">What the extra gate bought</h2>
+      <p class="lead anim d2">On one PR, the adversarial reviewer caught a render-tree error and a cross-PR interaction that</p>
+      <p class="big anim d3" style="font-size:clamp(2.2rem,5vw,4rem);margin:1.2rem 0"><span class="hl-signal">18 rounds</span> of the same reviewer missed.</p>
+      <p class="lead tight anim d4">Same reviewer, more rounds, is not the same as a <em>different</em> reviewer once. Independent gates catch different things — which is the entire reason to keep more than one.</p>
+    </div>
+  </section>
+
+  <!-- ============ CLOSE ============ -->
+
+  <!-- 31 -->
+  <section class="slide" data-section="Close">
+    <div class="slide-inner">
+      <div class="eyebrow anim"><span class="tick"></span>The takeaway</div>
+      <h2 class="title anim d1">A template, not a one-off</h2>
+      <p class="lead anim d2">The campaign was about E2E tests. The <strong>shape</strong> isn't. Any loop that's repetitive, high-context, and reshaping is a candidate.</p>
+      <div class="grid g2 anim d3" style="margin-top:1.6rem">
+        <div class="card" style="border-color:color-mix(in srgb,var(--pass) 30%,var(--line))"><span class="num" style="color:var(--pass)">USE IT WHEN</span><p>The backlog rearranges itself when you act · you can define "good enough" · nobody wants to run it by hand.</p></div>
+        <div class="card" style="border-color:color-mix(in srgb,var(--fail) 30%,var(--line))"><span class="num" style="color:var(--fail)">DON'T WHEN</span><p>The list is fixed and plannable · you can't define "done" · the work is mostly novel judgment · a single agent already clears it.</p></div>
+      </div>
+      <p class="kicker anim d4">Metric that matches the goal · procedure written once · orchestrator that judges, never implements · workers priced to the job · independent gates · human at the edges · scars become rules.</p>
+    </div>
+  </section>
+
+  <!-- 32 -->
+  <section class="slide title-slide" data-section="Close">
+    <div class="slide-inner">
+      <span class="title-badge anim"><span class="dot"></span>Questions</span>
+      <h1 class="maintitle anim d1" style="font-size:clamp(2.4rem,5.6vw,4.6rem)">The suite is green.<br>The loop is <span class="u">reusable.</span></h1>
+      <p class="subtitle anim d2">Everything here is written down: the honest record, the reusable pattern, this deck, and a slide-by-slide script — so the next loop doesn't start from a blank page.</p>
+      <div class="title-meta anim d3">
+        <span>01 · Retrospective</span><span>02 · Loop-engineering pattern</span><span>03 · This deck</span><span>04 · Presenter script</span>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="nav">
+  <button class="nav-btn no-advance" id="prev" aria-label="Previous slide">‹</button>
+  <button class="nav-btn no-advance" id="next" aria-label="Next slide">›</button>
+</div>
+
+<div class="hud">
+  <div class="section-ind" id="sectionInd">
+    <span class="act" data-act="Problem">Problem</span><span class="sep">/</span>
+    <span class="act" data-act="Why">Why</span><span class="sep">/</span>
+    <span class="act" data-act="What">What</span><span class="sep">/</span>
+    <span class="act" data-act="How">How</span>
+  </div>
+  <div class="counter" id="counter">01 / 32</div>
+</div>
+
+<script>
+(function(){
+  const slides=Array.from(document.querySelectorAll('.slide'));
+  const total=slides.length;
+  const progress=document.getElementById('progress');
+  const counter=document.getElementById('counter');
+  const sectionActs=Array.from(document.querySelectorAll('#sectionInd .act'));
+  let i=slides.findIndex(s=>s.classList.contains('is-active'));
+  if(i<0)i=0;
+
+  function pad(n){return String(n).padStart(2,'0');}
+  function show(n){
+    n=Math.max(0,Math.min(total-1,n));
+    slides[i].classList.remove('is-active');
+    i=n;
+    slides[i].classList.add('is-active');
+    progress.style.width=((i)/(total-1)*100)+'%';
+    counter.textContent=pad(i+1)+' / '+pad(total);
+    const sec=slides[i].getAttribute('data-section');
+    sectionActs.forEach(a=>a.classList.toggle('on',a.getAttribute('data-act')===sec));
+  }
+  function next(){show(i+1);}
+  function prev(){show(i-1);}
+
+  document.getElementById('next').addEventListener('click',e=>{e.stopPropagation();next();});
+  document.getElementById('prev').addEventListener('click',e=>{e.stopPropagation();prev();});
+
+  document.getElementById('deck').addEventListener('click',e=>{
+    if(e.target.closest('.no-advance,a,button'))return;
+    next();
+  });
+
+  document.addEventListener('keydown',e=>{
+    switch(e.key){
+      case 'ArrowRight': case 'PageDown': case ' ': case 'j': e.preventDefault(); next(); break;
+      case 'ArrowLeft': case 'PageUp': case 'k': e.preventDefault(); prev(); break;
+      case 'Home': show(0); break;
+      case 'End': show(total-1); break;
+      case 'f': case 'F':
+        if(!document.fullscreenElement){document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();}
+        else{document.exitFullscreen&&document.exitFullscreen();}
+        break;
+    }
+  });
+  show(i);
+})();
+</script>
+</body>
+</html>
