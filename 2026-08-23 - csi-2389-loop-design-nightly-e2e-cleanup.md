@@ -132,11 +132,11 @@ Campaign done when a `ref`=epic run shows, on both envs: **zero blocked scenario
 - Baseline: CSI-2389 comment `46193` · Product bug: CSI-2390 · Test bug: CSI-2391 · Pattern source: CSI-2384 comment `46192` · Merged PR: [#3891](https://github.com/cloudastructure/web-services/pull/3891)
 - **2026-08-26 session record:** [[Dev Logs/2026-08-26 - CSI-2389 Firefox decodes HEVC on the Linux runners (spike proven)]]: the Firefox/HEVC spike proven on the Linux runners (CSI-2436 filed, then rewritten as explanation), a test-harness auth bug filed as CSI-2437 under this epic, and a codec canary now living on the epic branch (`web-ui/e2e/codec-canary.e2e.ts`, commit `7a948a155`) that is red by design and gates nothing. That dev log also records, as a failure, that this note existed and was not opened when the loop began; the cross-substrate reading is [[Knowledge/Synthesis - The Convention Was One Lookup Away (two substrates, one day)]].
 
-## ## Log
+## Log
 
 **2026-08-27 — loop change: direct Atlassian connector in the driver session.** The driving Claude Code session now carries a company Atlassian connector directly (server id `76de78b1`, cloudId `cloudastructure.atlassian.net`, identity verified via issue creation: CSI-2438, CSI-2439). Jira reads/writes and CSI-2389 snapshot comments no longer need the `claude-work -p` detour for THIS session; the `claude-work` route (with the `--allowedTools "mcp__claude_ai_Atlassian__*,ToolSearch"` flag) remains the documented path for sessions without the connector. Everything else in the loop is unchanged. Same day, for the record: the loop ran to completion on PR #3942 (18 bot rounds + Sol adversarial gate → merged to epic as 733dba031), with one new gate step proven useful — the Sol adversarial pass caught a render-tree error (guard on the wrong testid) and a cross-PR interaction (window.stop() vs #3943's token rotation, now CSI-2439) that eighteen same-reviewer rounds missed.
 
-## ## Log
+## Log
 
 **2026-08-27 — loop change: the verification split is per-HEAD, not per-ticket (measured, expensive).** PR #3944 (CSI-2438) started test-only and mutated into a product change mid-loop (a `data-testid` moved into `web-ui/src`). The loop kept dispatching `ref`-only runs against deployed qa — which runs the DEPLOYED app, so the branch's src change was never under test: four dispatches, one misdiagnosis, and one wrong fix (reverted) before the PR bot caught it. The rule as amended:
 

@@ -59,6 +59,10 @@ body{
   background:var(--panel);border:1px solid var(--line);color:var(--ink-dim);border-radius:8px;padding:8px 11px;transition:.16s}
 .tbtn:hover{border-color:var(--signal);color:var(--signal)}
 .tbtn:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.open-deck{font-family:'IBM Plex Mono',monospace;font-size:.72rem;letter-spacing:.04em;cursor:pointer;
+  background:var(--panel);border:1px solid var(--line);color:var(--ink-dim);border-radius:8px;padding:8px 12px;transition:.16s;white-space:nowrap}
+.open-deck:hover{border-color:var(--signal);color:var(--signal)}
+.open-deck:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
 
 /* ---------- stage (reading area) ---------- */
 .stage{flex:1 1 auto;overflow-y:auto;padding:clamp(18px,3vh,34px) clamp(18px,3.5vw,40px) 8px;display:flex;justify-content:center}
@@ -151,6 +155,7 @@ body{
     <span class="a" data-act="What"><span class="d"></span>What</span><span class="sep">/</span>
     <span class="a" data-act="How"><span class="d"></span>How</span>
   </div>
+  <button class="open-deck" id="openDeck" type="button">Open slides</button>
 </div>
 
 <div class="stage" id="stage">
@@ -177,7 +182,7 @@ body{
 </div>
 
 <div class="help">
-  <kbd>←</kbd> <kbd>→</kbd> slides · <kbd>Q</kbd> Q&amp;A · <kbd>F</kbd> fullscreen
+  <kbd>←</kbd> <kbd>→</kbd> slides · <kbd>Q</kbd> Q&amp;A · <kbd>F</kbd> fullscreen · synced with the deck
 </div>
 
 <div class="overlay" id="overlay">
@@ -224,7 +229,7 @@ const SLIDES=[
 
 const PREFLIGHT=[
  `<b>Pace it yourself.</b> There is no timer and no time estimates here, by design. Move when you are ready; the deck and this script stay in step.`,
- `Advance the deck with the <b>arrow keys</b> or the on-screen arrows. Clicking a slide does nothing, by design. F for fullscreen.`,
+ `Advance either window with the <b>arrow keys</b> or the on-screen arrows — the deck and this script stay in step. Clicking a slide does nothing, by design. F for fullscreen.`,
  `These are talk tracks, <b>not a teleprompter</b>. Land the highlighted lines; improvise the rest.`,
  `Stay at the concept level and take the detail in Q&A. That's your <b>tangent-guard</b>.`,
  `Lost your place? Ask which act you're in, and the next line writes itself.`,
@@ -248,11 +253,21 @@ const QA=[
 (function(){
   const total=SLIDES.length;
   let i=0;
+  let ready=false;
   const $=id=>document.getElementById(id);
   const progress=$('progress');
   const acts=Array.from(document.querySelectorAll('#actrail .a'));
+  const CHANNEL='loop-deck-v2';
+  const STORE='loop-deck-v2-i';
+  let bc=null;
+  let audience=null;
+  try{bc=new BroadcastChannel(CHANNEL);}catch(err){}
 
-
+  function broadcast(n){
+    try{bc&&bc.postMessage({type:CHANNEL,i:n});}catch(err){}
+    try{localStorage.setItem(STORE,String(n));}catch(err){}
+    try{audience&&!audience.closed&&audience.postMessage({type:CHANNEL,i:n},'*');}catch(err){}
+  }
   function render(){
     const s=SLIDES[i];
     $('badgeAct').textContent=s.act;
@@ -274,7 +289,12 @@ const QA=[
     $('prev').disabled=(i===0);$('next').disabled=(i===total-1);
     $('stage').scrollTop=0;
   }
-  function go(n){i=Math.max(0,Math.min(total-1,n));render();}
+  function go(n, remote){
+    n=Math.max(0,Math.min(total-1,n));
+    const same=ready&&n===i;
+    if(!same){i=n;render();ready=true;}
+    if(!remote) broadcast(i);
+  }
 
   // ---- overlay ----
   function buildOverlay(){
@@ -290,6 +310,10 @@ const QA=[
   $('next').addEventListener('click',()=>go(i+1));
   $('prev').addEventListener('click',()=>go(i-1));
   $('closeOverlay').addEventListener('click',()=>toggleOverlay(false));
+  $('openDeck').addEventListener('click',()=>{
+    try{audience=window.open('06-slides-short-v2.html','loop-deck-audience');}catch(err){}
+    if(audience) setTimeout(()=>{try{audience.postMessage({type:CHANNEL,i:i},'*');}catch(err){}},400);
+  });
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'){toggleOverlay(false);return;}
     const tag=(e.target.tagName||'').toLowerCase();
@@ -306,9 +330,17 @@ const QA=[
         break;
     }
   });
+  function onRemote(n){if(typeof n==='number'&&!Number.isNaN(n)) go(n,true);}
+  if(bc) bc.onmessage=e=>{if(e.data&&e.data.type===CHANNEL) onRemote(e.data.i);};
+  window.addEventListener('storage',e=>{if(e.key===STORE&&e.newValue!=null) onRemote(+e.newValue);});
+  window.addEventListener('message',e=>{if(e.data&&e.data.type===CHANNEL) onRemote(e.data.i);});
 
   buildOverlay();
-  render();
+  try{
+    const saved=localStorage.getItem(STORE);
+    if(saved!=null) i=Math.max(0,Math.min(total-1,+saved));
+  }catch(err){}
+  go(i,true);
 })();
 </script>
 </body>

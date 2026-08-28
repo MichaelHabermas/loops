@@ -161,7 +161,7 @@ body::before{
 </head>
 <body>
 <div class="progress" id="progress"></div>
-<div class="help">Navigate: <kbd>←</kbd> <kbd>→</kbd> · Fullscreen: <kbd>F</kbd></div>
+<div class="help">Navigate: <kbd>←</kbd> <kbd>→</kbd> · Fullscreen: <kbd>F</kbd> · synced with presenter</div>
 
 <div class="deck" id="deck">
 
@@ -409,14 +409,32 @@ body::before{
   const counter=document.getElementById('counter');
   const sectionActs=Array.from(document.querySelectorAll('#sectionInd .act'));
   let i=slides.findIndex(s=>s.classList.contains('is-active'));if(i<0)i=0;
+  let ready=false;
   const pad=n=>String(n).padStart(2,'0');
-  function show(n){
+  const CHANNEL='loop-deck-v2';
+  const STORE='loop-deck-v2-i';
+  let bc=null;
+  try{bc=new BroadcastChannel(CHANNEL);}catch(err){}
+
+  function broadcast(n){
+    try{bc&&bc.postMessage({type:CHANNEL,i:n});}catch(err){}
+    try{localStorage.setItem(STORE,String(n));}catch(err){}
+    try{window.opener&&!window.opener.closed&&window.opener.postMessage({type:CHANNEL,i:n},'*');}catch(err){}
+  }
+  function show(n, remote){
     n=Math.max(0,Math.min(total-1,n));
-    slides[i].classList.remove('is-active');i=n;slides[i].classList.add('is-active');
-    progress.style.width=(i/(total-1)*100)+'%';
-    counter.textContent=pad(i+1)+' / '+pad(total);
-    const sec=slides[i].getAttribute('data-section');
-    sectionActs.forEach(a=>a.classList.toggle('on',a.getAttribute('data-act')===sec));
+    const same=ready&&n===i;
+    if(!same){
+      slides.forEach(s=>s.classList.remove('is-active'));
+      i=n;
+      slides[i].classList.add('is-active');
+      progress.style.width=(i/(total-1)*100)+'%';
+      counter.textContent=pad(i+1)+' / '+pad(total);
+      const sec=slides[i].getAttribute('data-section');
+      sectionActs.forEach(a=>a.classList.toggle('on',a.getAttribute('data-act')===sec));
+      ready=true;
+    }
+    if(!remote) broadcast(i);
   }
   const next=()=>show(i+1),prev=()=>show(i-1);
   document.getElementById('next').addEventListener('click',e=>{e.stopPropagation();next();});
@@ -431,7 +449,15 @@ body::before{
         else{document.exitFullscreen&&document.exitFullscreen();}break;
     }
   });
-  show(i);
+  function onRemote(n){if(typeof n==='number'&&!Number.isNaN(n)) show(n,true);}
+  if(bc) bc.onmessage=e=>{if(e.data&&e.data.type===CHANNEL) onRemote(e.data.i);};
+  window.addEventListener('storage',e=>{if(e.key===STORE&&e.newValue!=null) onRemote(+e.newValue);});
+  window.addEventListener('message',e=>{if(e.data&&e.data.type===CHANNEL) onRemote(e.data.i);});
+  try{
+    const saved=localStorage.getItem(STORE);
+    if(saved!=null) i=Math.max(0,Math.min(total-1,+saved));
+  }catch(err){}
+  show(i,true);
 })();
 </script>
 </body>
