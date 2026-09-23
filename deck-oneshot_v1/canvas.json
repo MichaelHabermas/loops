@@ -1,0 +1,41 @@
+{
+  "artboards": [
+    { "file": "Main.dc.html", "x": 0, "y": 0, "w": 1280, "h": 720, "title": "01 Title" },
+    { "file": "S02-YouAreTheLoop.dc.html", "x": 0, "y": 1000, "w": 1280, "h": 720, "title": "02 You are the loop" },
+    { "file": "S03-WhatALoopIs.dc.html", "x": 1400, "y": 1000, "w": 1280, "h": 720, "title": "03 What a loop is" },
+    { "file": "S04-WhenToLoop.dc.html", "x": 2800, "y": 1000, "w": 1280, "h": 720, "title": "04 Real loops" },
+    { "file": "S05-WhenNotToLoop.dc.html", "x": 4200, "y": 1000, "w": 1280, "h": 720, "title": "05 When not to loop" },
+    { "file": "S06-LoopPractices.dc.html", "x": 5600, "y": 1000, "w": 1280, "h": 720, "title": "06 Loop practices" },
+    { "file": "S07-LoopCeiling.dc.html", "x": 0, "y": 2000, "w": 1280, "h": 720, "title": "07 The loop's ceiling" },
+    { "file": "S08-WhatAGraphIs.dc.html", "x": 1400, "y": 2000, "w": 1280, "h": 720, "title": "08 What a graph is" },
+    { "file": "S09-WhenToGraph.dc.html", "x": 2800, "y": 2000, "w": 1280, "h": 720, "title": "09 When to graph" },
+    { "file": "S10-WhenNotToGraph.dc.html", "x": 4200, "y": 2000, "w": 1280, "h": 720, "title": "10 When not to graph" },
+    { "file": "S11-GraphPractices.dc.html", "x": 5600, "y": 2000, "w": 1280, "h": 720, "title": "11 Graph practices" },
+    { "file": "S12-OurProblem.dc.html", "x": 0, "y": 3000, "w": 1280, "h": 720, "title": "12 Our problem" },
+    { "file": "S13-TheDesign.dc.html", "x": 1400, "y": 3000, "w": 1280, "h": 720, "title": "13 The design" },
+    { "file": "S14-StepZero.dc.html", "x": 2800, "y": 3000, "w": 1280, "h": 720, "title": "14 Step 0" },
+    { "file": "S15-TheMarch.dc.html", "x": 4200, "y": 3000, "w": 1280, "h": 720, "title": "15 The march" },
+    { "file": "S16-Gotchas.dc.html", "x": 5600, "y": 3000, "w": 1280, "h": 720, "title": "16 Gotchas" },
+    { "file": "S17-Close.dc.html", "x": 7000, "y": 3000, "w": 1280, "h": 720, "title": "17 Close" }
+  ],
+  "annotations": [
+    { "id": "hint-01", "x": 1380, "y": 60, "w": 300, "text": "Hint: agenda only. Two ideas taught as an evolution, then one applied story with receipts." },
+    { "id": "hint-02", "x": 0, "y": 1760, "w": 300, "text": "Hint: the audience already lives this. The failing-test story is the hook." },
+    { "id": "hint-03", "x": 1400, "y": 1760, "w": 300, "text": "Hint: Ralph is real, it shipped repos overnight. Key split: inner loop is solved, outer loop is the job." },
+    { "id": "hint-04", "x": 2800, "y": 1760, "w": 300, "text": "Hint: all examples sourced, mostly Cherny's own list. Takeaway: trigger, bounded job, mechanical check, stop." },
+    { "id": "hint-05", "x": 4200, "y": 1760, "w": 300, "text": "Hint: runaway = no checker plus no stop. The Huntley loop-suicide anecdote is from 08-27, days old." },
+    { "id": "hint-06", "x": 5600, "y": 1760, "w": 300, "text": "Hint: six practices converge across Huntley, Osmani, LangChain, Anthropic. Same list, independent sources." },
+    { "id": "hint-07", "x": 0, "y": 2760, "w": 300, "text": "Hint: pivot slide. The Hosni quote carries it: capable agent, wrong three steps, one at a time." },
+    { "id": "hint-08", "x": 1400, "y": 2760, "w": 300, "text": "Hint: a loop is already the simplest graph, two states. New in 2026: a node can be a whole agent." },
+    { "id": "hint-09", "x": 2800, "y": 2760, "w": 300, "text": "Hint: 'failure gets an address' is the line that pays off in Part III." },
+    { "id": "hint-10", "x": 4200, "y": 2760, "w": 300, "text": "Hint: balance slide. Even LangChain moved deep research off the graph." },
+    { "id": "hint-11", "x": 5600, "y": 2760, "w": 300, "text": "Hint: practices 3 and 5 return in the campaign. Edges are code; return the failed unit." },
+    { "id": "hint-12", "x": 0, "y": 3760, "w": 300, "text": "Hint: serial semantics make the plan impossible. That is why the loop, not a task list." },
+    { "id": "hint-13", "x": 1400, "y": 3760, "w": 300, "text": "Hint: diagram redrawn from the 08-23 design doc. Point at the gates and the END condition, defined first." },
+    { "id": "hint-14", "x": 2800, "y": 3760, "w": 300, "text": "Hint: step 0 was tooling, not a fix. Continuous re-measure rides the campaign PR's preview deploy." },
+    { "id": "hint-15", "x": 4200, "y": 3760, "w": 300, "text": "Hint: 33-16-9-8-5-0 in six cycles, 15 tickets, about 36 hours, first green 148/0. Firefox/HEVC is the post-zero surprise." },
+    { "id": "hint-16", "x": 5600, "y": 3760, "w": 300, "text": "Hint: four measured gotchas, each encoded back into the loop's rules so it cannot recur." },
+    { "id": "hint-17", "x": 7000, "y": 3760, "w": 300, "text": "Hint: recipe, then status. Epic to main pending human merge; the loop is still finding." }
+  ],
+  "launch": { "view": "canvas" }
+}

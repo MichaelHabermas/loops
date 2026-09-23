@@ -1,0 +1,56 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    body { margin: 0; background: #101418; color: #e9edf0; font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+    a { color: #4cd57e; } a:hover { color: #8ae7ab; }
+    .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+  </style>
+</helmet>
+<div style="width: 1280px; height: 720px; box-sizing: border-box; background: #101418; padding: 48px 72px; display: flex; flex-direction: column; gap: 22px; position: relative; overflow: hidden">
+  <div class="mono" style="font-size: 13px; letter-spacing: 0.16em; color: #4cd57e">PART III · THE NIGHTLY E2E MARCH · CSI-2389</div>
+  <h1 style="margin: 0; font-size: 44px; font-weight: 700; line-height: 1.08; color: #e9edf0">Step 0: build the measurement</h1>
+  <div style="display: flex; gap: 32px; flex-grow: 1; min-height: 0">
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 14px; justify-content: center">
+      <div style="font-size: 19px; color: #c3ccd2; line-height: 1.5">The target was invisible. Serial-blocked scenarios sat inside the "skipped" bucket, mixed with deliberate skips.</div>
+      <div style="font-size: 19px; color: #c3ccd2; line-height: 1.5">So the campaign's first ticket was not a fix. It was the <span style="color: #4cd57e; font-weight: 600">splitter</span> that made the metric exist, built and reviewed through the same loop as every later fix.</div>
+      <div style="background: #171d23; border-radius: 10px; padding: 16px 20px">
+        <div class="mono" style="font-size: 17px; color: #8ae7ab">no metric &rarr; no ordering &rarr; no loop</div>
+      </div>
+    </div>
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 14px; justify-content: center">
+      <svg viewBox="0 0 520 160" style="width: 100%; height: auto">
+        <defs><marker id="a2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5b656d"></path></marker></defs>
+        <rect x="0" y="50" width="150" height="60" rx="8" fill="#2a2517" stroke="#4a4126"></rect>
+        <text x="75" y="76" fill="#e8b64b" font-family="IBM Plex Mono, monospace" font-size="14" text-anchor="middle">"skipped": 79</text>
+        <text x="75" y="96" fill="#77828a" font-family="IBM Plex Sans, sans-serif" font-size="12" text-anchor="middle">one opaque bucket</text>
+        <line x1="150" y1="80" x2="200" y2="80" stroke="#5b656d" stroke-width="2" marker-end="url(#a2)"></line>
+        <rect x="208" y="50" width="120" height="60" rx="8" fill="#1c2830" stroke="#2c3a44"></rect>
+        <text x="268" y="86" fill="#e9edf0" font-family="IBM Plex Mono, monospace" font-size="14" text-anchor="middle">splitter</text>
+        <line x1="328" y1="66" x2="382" y2="36" stroke="#5b656d" stroke-width="2" marker-end="url(#a2)"></line>
+        <line x1="328" y1="94" x2="382" y2="124" stroke="#5b656d" stroke-width="2" marker-end="url(#a2)"></line>
+        <rect x="390" y="10" width="130" height="50" rx="8" fill="#4a2226"></rect>
+        <text x="455" y="32" fill="#f08a8a" font-family="IBM Plex Mono, monospace" font-size="14" text-anchor="middle">blocked: 33</text>
+        <text x="455" y="50" fill="#c78" font-family="IBM Plex Sans, sans-serif" font-size="11" text-anchor="middle">the campaign target</text>
+        <rect x="390" y="100" width="130" height="50" rx="8" fill="#232a31"></rect>
+        <text x="455" y="122" fill="#9aa5ad" font-family="IBM Plex Mono, monospace" font-size="14" text-anchor="middle">deliberate skip</text>
+        <text x="455" y="140" fill="#77828a" font-family="IBM Plex Sans, sans-serif" font-size="11" text-anchor="middle">not debt, leave alone</text>
+      </svg>
+      <div style="background: #171d23; border-radius: 10px; padding: 16px 20px">
+        <div style="font-size: 16px; font-weight: 600; color: #e9edf0">The continuous re-measure engine</div>
+        <div style="font-size: 15px; color: #9aa5ad; line-height: 1.45; margin-top: 6px">The campaign PR's preview deploy always serves the epic branch's latest code. Re-measure minutes after every merge. The loop never waits on deploy cadence.</div>
+      </div>
+    </div>
+  </div>
+  <div class="mono" style="position: absolute; right: 32px; bottom: 20px; font-size: 12px; color: #5b656d">14 / 17</div>
+</div>
+</x-dc>
+</body>
+</html>

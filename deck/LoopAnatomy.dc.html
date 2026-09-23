@@ -1,0 +1,53 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <style>
+    body { margin: 0; font-family: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif; }
+    a { color: #177245; } a:hover { color: #0F5432; }
+  </style>
+</helmet>
+<div style="position: relative; width: 1280px; height: 720px; background: #FAF9F6; color: #191918; box-sizing: border-box; display: flex; flex-direction: column; padding: 64px 80px 48px 80px;">
+  <div style="display: flex; flex-direction: column; gap: 14px;">
+    <div style="font-family: 'IBM Plex Mono', Menlo, monospace; font-size: 13px; letter-spacing: 0.18em; color: #177245; font-weight: 500;">PART I · LOOP ENGINEERING</div>
+    <div style="font-family: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif; font-size: 58px; line-height: 1.05; font-weight: 700; letter-spacing: -0.015em;">A loop is a cycle with a stop condition</div>
+  </div>
+  <div style="display: flex; gap: 64px; flex-grow: 1; align-items: center; margin-top: 8px;">
+    <div style="width: 420px; flex-shrink: 0; display: flex; justify-content: center;">
+      <svg viewBox="0 0 420 340" style="width: 420px; height: 340px;" xmlns="http://www.w3.org/2000/svg">
+        <path d="M 210 60 A 105 105 0 1 1 105 165" fill="none" stroke="#191918" stroke-width="3"></path>
+        <path d="M 96 132 L 105 165 L 130 142 Z" fill="#191918"></path>
+        <rect x="150" y="30" width="120" height="52" rx="6" fill="#FFFFFF" stroke="#191918" stroke-width="2.5"></rect>
+        <text x="210" y="62" text-anchor="middle" font-family="Space Grotesk, Arial, sans-serif" font-size="21" font-weight="600" fill="#191918">act</text>
+        <rect x="150" y="248" width="120" height="52" rx="6" fill="#FFFFFF" stroke="#191918" stroke-width="2.5"></rect>
+        <text x="210" y="280" text-anchor="middle" font-family="Space Grotesk, Arial, sans-serif" font-size="21" font-weight="600" fill="#191918">verify</text>
+        <path d="M 272 274 L 342 274" fill="none" stroke="#177245" stroke-width="3"></path>
+        <path d="M 336 264 L 356 274 L 336 284 Z" fill="#177245"></path>
+        <rect x="298" y="196" width="112" height="40" rx="20" fill="#E7F2EB"></rect>
+        <text x="354" y="221" text-anchor="middle" font-family="IBM Plex Mono, Menlo, monospace" font-size="14" fill="#0F5432">done?</text>
+        <text x="368" y="304" font-family="Space Grotesk, Arial, sans-serif" font-size="19" font-weight="600" fill="#177245">stop</text>
+      </svg>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 26px; flex-grow: 1;">
+      <div style="font-size: 25px; line-height: 1.45; max-width: 620px;">Act, verify, repeat, until a stop condition is met. Two states: <span style="font-weight: 600;">looping</span> and <span style="font-weight: 600; color: #177245;">done</span>.</div>
+      <div style="background: #191918; border-radius: 8px; padding: 26px 30px; display: flex; flex-direction: column; gap: 12px;">
+        <div style="font-family: 'IBM Plex Mono', Menlo, monospace; font-size: 21px; color: #F3F1EC;">while :; do cat PROMPT.md | claude-code; done</div>
+        <div style="font-family: 'IBM Plex Mono', Menlo, monospace; font-size: 13px; color: #8B887F;">Ralph: the joke that became the architecture · Geoffrey Huntley, 2025</div>
+      </div>
+      <div style="font-size: 21px; line-height: 1.5; color: #6E6C66; max-width: 620px;">The one-liner works. Everything after this slide is about making it work <span style="font-style: italic;">safely</span>: what checks the work, and what decides &#8220;done&#8221;.</div>
+    </div>
+  </div>
+  <div style="display: flex; justify-content: space-between; align-items: center; font-family: 'IBM Plex Mono', Menlo, monospace; font-size: 13px; color: #A5A29A;">
+    <span>Loop &amp; Graph Engineering</span>
+    <span>03</span>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

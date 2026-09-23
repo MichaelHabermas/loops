@@ -1,0 +1,59 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    body { margin: 0; background: #101418; color: #e9edf0; font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+    a { color: #4cd57e; } a:hover { color: #8ae7ab; }
+    .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+  </style>
+</helmet>
+<div style="width: 1280px; height: 720px; box-sizing: border-box; background: #101418; padding: 48px 64px; display: flex; flex-direction: column; gap: 20px; position: relative; overflow: hidden">
+  <div class="mono" style="font-size: 13px; letter-spacing: 0.16em; color: #4cd57e">PART II · GRAPH ENGINEERING</div>
+  <h1 style="margin: 0; font-size: 44px; font-weight: 700; line-height: 1.08; color: #e9edf0">Graph practice</h1>
+  <div style="display: flex; gap: 36px; flex-grow: 1; min-height: 0">
+    <div style="flex: 11; display: flex; flex-direction: column; gap: 10px">
+      <div style="background: #171d23; border-radius: 10px; padding: 12px 18px; display: flex; gap: 14px; align-items: baseline">
+        <div class="mono" style="font-size: 14px; color: #4cd57e">1</div>
+        <div style="font-size: 17px; color: #dfe6ea; line-height: 1.4"><span style="font-weight: 600">Encode the known structure in the graph.</span> Leave the unknown to agent nodes.</div>
+      </div>
+      <div style="background: #171d23; border-radius: 10px; padding: 12px 18px; display: flex; gap: 14px; align-items: baseline">
+        <div class="mono" style="font-size: 14px; color: #4cd57e">2</div>
+        <div style="font-size: 17px; color: #dfe6ea; line-height: 1.4"><span style="font-weight: 600">Edges are code when the verdict is deterministic.</span> A model decides only where judgment lives.</div>
+      </div>
+      <div style="background: #171d23; border-radius: 10px; padding: 12px 18px; display: flex; gap: 14px; align-items: baseline">
+        <div class="mono" style="font-size: 14px; color: #4cd57e">3</div>
+        <div style="font-size: 17px; color: #dfe6ea; line-height: 1.4"><span style="font-weight: 600">Return the failed unit, not the batch.</span> Never rewrite three correct outputs to retry one.</div>
+      </div>
+      <div style="background: #171d23; border-radius: 10px; padding: 12px 18px; display: flex; gap: 14px; align-items: baseline">
+        <div class="mono" style="font-size: 14px; color: #4cd57e">4</div>
+        <div style="font-size: 17px; color: #dfe6ea; line-height: 1.4"><span style="font-weight: 600">Cycles allowed, checkpoints named.</span> Retry, revise, pause for a human.</div>
+      </div>
+      <div style="background: #171d23; border-radius: 10px; padding: 12px 18px; display: flex; gap: 14px; align-items: baseline">
+        <div class="mono" style="font-size: 14px; color: #4cd57e">5</div>
+        <div style="font-size: 17px; color: #dfe6ea; line-height: 1.4"><span style="font-weight: 600">Two feedback paths.</span> Fix this run; and make the next run start smarter.</div>
+      </div>
+      <div style="background: #171d23; border-radius: 10px; padding: 12px 18px; display: flex; gap: 14px; align-items: baseline">
+        <div class="mono" style="font-size: 14px; color: #4cd57e">6</div>
+        <div style="font-size: 17px; color: #dfe6ea; line-height: 1.4"><span style="font-weight: 600">Visualize the topology.</span> A human must be able to read the path without asking a model.</div>
+      </div>
+      <div class="mono" style="font-size: 11px; color: #6b757d; margin-top: 4px">Sources: LangChain, 3 Years of Graph Engineering (2026) · @YoussefHosni951 2026-08-23 · @DavidKPiano 2026-07-20</div>
+    </div>
+    <div style="flex: 9; display: flex; flex-direction: column; gap: 8px; min-height: 0">
+      <a href="https://pbs.twimg.com/media/GpZzbY7bUAAp8xS.jpg" target="_blank" rel="noreferrer" style="flex-grow: 1; min-height: 0; background: #f4f6f7; border-radius: 10px; padding: 14px; display: flex; align-items: center; justify-content: center">
+        <img src="hwchase-agents-for-loops.jpg" style="max-width: 100%; max-height: 100%; object-fit: contain">
+      </a>
+      <div class="mono" style="font-size: 11px; color: #6b757d">"Agents are just for loops"... plus memory, HITL, tracing, durable execution · @hwchase17 · X · 2025-04-25 · <a href="https://pbs.twimg.com/media/GpZzbY7bUAAp8xS.jpg" target="_blank" rel="noreferrer">full size</a></div>
+    </div>
+  </div>
+  <div class="mono" style="position: absolute; right: 32px; bottom: 20px; font-size: 12px; color: #5b656d">11 / 17</div>
+</div>
+</x-dc>
+</body>
+</html>

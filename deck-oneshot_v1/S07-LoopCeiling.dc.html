@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    body { margin: 0; background: #101418; color: #e9edf0; font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+    a { color: #4cd57e; } a:hover { color: #8ae7ab; }
+    .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+  </style>
+</helmet>
+<div style="width: 1280px; height: 720px; box-sizing: border-box; background: #101418; padding: 48px 80px; display: flex; flex-direction: column; gap: 26px; position: relative; overflow: hidden">
+  <div class="mono" style="font-size: 13px; letter-spacing: 0.16em; color: #4cd57e">PART II · GRAPH ENGINEERING</div>
+  <h1 style="margin: 0; font-size: 46px; font-weight: 700; line-height: 1.08; color: #e9edf0">A loop has a ceiling</h1>
+  <div style="background: #171d23; border-radius: 12px; padding: 30px 36px">
+    <div style="font-size: 26px; font-style: italic; color: #dfe6ea; line-height: 1.45">"A loop makes one unit of work better. [...] So you can end up with a very capable agent executing the wrong three steps, in the wrong order, one at a time."</div>
+    <div class="mono" style="font-size: 12px; color: #6b757d; margin-top: 14px">@YoussefHosni951 · X · 2026-08-23</div>
+  </div>
+  <div style="display: flex; gap: 16px; flex-grow: 1">
+    <div style="flex: 1; background: #171d23; border-radius: 10px; padding: 20px 24px">
+      <div style="font-size: 18px; font-weight: 600; color: #e9edf0">The loop does not plan</div>
+      <div style="font-size: 16px; color: #9aa5ad; line-height: 1.45; margin-top: 8px">It does not decide which units of work should exist, in what order, what runs in parallel, or what to skip.</div>
+    </div>
+    <div style="flex: 1; background: #171d23; border-radius: 10px; padding: 20px 24px">
+      <div style="font-size: 18px; font-weight: 600; color: #e9edf0">Retry is global</div>
+      <div style="font-size: 16px; color: #9aa5ad; line-height: 1.45; margin-top: 8px">One bad stage re-runs everything. There is no way to send back only the piece that failed.</div>
+    </div>
+    <div style="flex: 1; background: #171d23; border-radius: 10px; padding: 20px 24px">
+      <div style="font-size: 18px; font-weight: 600; color: #e9edf0">Failure has no address</div>
+      <div style="font-size: 16px; color: #9aa5ad; line-height: 1.45; margin-top: 8px">The path is invisible. When something breaks, there is no named step to point at.</div>
+    </div>
+  </div>
+  <div class="mono" style="position: absolute; right: 32px; bottom: 20px; font-size: 12px; color: #5b656d">07 / 17</div>
+</div>
+</x-dc>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "artboards": [
+    { "file": "Main.dc.html", "x": 0, "y": 0, "w": 1280, "h": 720, "title": "01 Title" },
+    { "file": "S02-YouAreTheLoop.dc.html", "x": 0, "y": 1000, "w": 1280, "h": 720, "title": "02 Human in the middle" },
+    { "file": "S08-WhatAGraphIs.dc.html", "x": 0, "y": 2000, "w": 1280, "h": 720, "title": "What a graph is" },
+    { "file": "S09-WhenToGraph.dc.html", "x": 1400, "y": 2000, "w": 1280, "h": 720, "title": "When to graph" },
+    { "file": "S10-WhenNotToGraph.dc.html", "x": 2800, "y": 2000, "w": 1280, "h": 720, "title": "When not to graph" },
+    { "file": "S11-GraphPractices.dc.html", "x": 4200, "y": 2000, "w": 1280, "h": 720, "title": "Graph practices" },
+    { "file": "S12-OurProblem.dc.html", "x": 0, "y": 3000, "w": 1280, "h": 720, "title": "Our problem" },
+    { "file": "S13-TheDesign.dc.html", "x": 1400, "y": 3000, "w": 1280, "h": 720, "title": "The design" },
+    { "file": "S14-StepZero.dc.html", "x": 2800, "y": 3000, "w": 1280, "h": 720, "title": "Step 0" },
+    { "file": "S15-TheMarch.dc.html", "x": 4200, "y": 3000, "w": 1280, "h": 720, "title": "The march" },
+    { "file": "S16-Gotchas.dc.html", "x": 5600, "y": 3000, "w": 1280, "h": 720, "title": "Gotchas" },
+    { "file": "S17-Close.dc.html", "x": 7000, "y": 3000, "w": 1280, "h": 720, "title": "Close" }
+  ],
+  "launch": { "view": "canvas" }
+}

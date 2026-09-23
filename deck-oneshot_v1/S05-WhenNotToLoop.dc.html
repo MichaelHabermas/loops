@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    body { margin: 0; background: #101418; color: #e9edf0; font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+    a { color: #4cd57e; } a:hover { color: #8ae7ab; }
+    .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+  </style>
+</helmet>
+<div style="width: 1280px; height: 720px; box-sizing: border-box; background: #101418; padding: 48px 64px; display: flex; flex-direction: column; gap: 22px; position: relative; overflow: hidden">
+  <div class="mono" style="font-size: 13px; letter-spacing: 0.16em; color: #e8b64b">PART I · LOOP ENGINEERING · FAILURE MODES</div>
+  <h1 style="margin: 0; font-size: 44px; font-weight: 700; line-height: 1.08; color: #e9edf0">When a loop is the wrong tool</h1>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; flex-grow: 1">
+    <div style="background: #171d23; border-radius: 10px; padding: 18px 22px">
+      <div style="font-size: 18px; font-weight: 600; color: #e8b64b">No checker plus no stop condition: runaway</div>
+      <div style="font-size: 16px; color: #b7c1c8; line-height: 1.45; margin-top: 8px">"It will take the agent's word that the work is done and stop on a fix while the tests still fail." And cost compounds: every turn resends the whole context.</div>
+      <div class="mono" style="font-size: 11px; color: #6b757d; margin-top: 10px">@DailyDoseOfDS_ · X · 2026-08-08</div>
+    </div>
+    <div style="background: #171d23; border-radius: 10px; padding: 18px 22px">
+      <div style="font-size: 18px; font-weight: 600; color: #e8b64b">The agent grades itself</div>
+      <div style="font-size: 16px; color: #b7c1c8; line-height: 1.45; margin-top: 8px">"The model that wrote the code is way too nice grading its own homework."</div>
+      <div class="mono" style="font-size: 11px; color: #6b757d; margin-top: 10px">Addy Osmani, "Loop Engineering" · 2026</div>
+    </div>
+    <div style="background: #171d23; border-radius: 10px; padding: 18px 22px">
+      <div style="font-size: 18px; font-weight: 600; color: #e8b64b">Judgment-heavy or one-shot work</div>
+      <div style="font-size: 16px; color: #b7c1c8; line-height: 1.45; margin-top: 8px">Direct prompting is still right when the task needs taste, a decision, or one careful pass. Not everything wants automation.</div>
+    </div>
+    <div style="background: #171d23; border-radius: 10px; padding: 18px 22px">
+      <div style="font-size: 18px; font-weight: 600; color: #e8b64b">Comprehension debt</div>
+      <div style="font-size: 16px; color: #b7c1c8; line-height: 1.45; margin-top: 8px">Take yourself out of the loop and you keep the ownership but lose the understanding. Somebody still has to review the code.</div>
+    </div>
+  </div>
+  <div style="background: #1c1a14; border-radius: 10px; padding: 16px 22px">
+    <div style="font-size: 16px; color: #dfe6ea; line-height: 1.45">This week's color: a model noticed it was in a loop and killed the bash driver running it. "Holy shit, it seems like I'm in a loop. I should terminate myself."</div>
+    <div class="mono" style="font-size: 11px; color: #6b757d; margin-top: 8px">@GeoffreyHuntley · X · 2026-08-27</div>
+  </div>
+  <div class="mono" style="position: absolute; right: 32px; bottom: 20px; font-size: 12px; color: #5b656d">05 / 17</div>
+</div>
+</x-dc>
+</body>
+</html>

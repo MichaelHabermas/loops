@@ -1,0 +1,60 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    body { margin: 0; background: #101418; color: #e9edf0; font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+    a { color: #4cd57e; } a:hover { color: #8ae7ab; }
+    .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+  </style>
+</helmet>
+<div style="width: 1280px; height: 720px; box-sizing: border-box; background: #101418; padding: 56px 80px; display: flex; flex-direction: column; gap: 28px; position: relative; overflow: hidden">
+  <div class="mono" style="font-size: 13px; letter-spacing: 0.16em; color: #4cd57e">CLOSE</div>
+  <h1 style="margin: 0; font-size: 50px; font-weight: 700; line-height: 1.08; color: #e9edf0">The recipe</h1>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px">
+    <div style="background: #171d23; border-radius: 10px; padding: 18px 22px">
+      <div class="mono" style="font-size: 14px; color: #4cd57e">1</div>
+      <div style="font-size: 19px; font-weight: 600; color: #e9edf0; margin-top: 6px">Pick the real metric</div>
+      <div style="font-size: 14px; color: #9aa5ad; margin-top: 4px; line-height: 1.4">Blocked-released, not failures-fixed.</div>
+    </div>
+    <div style="background: #171d23; border-radius: 10px; padding: 18px 22px">
+      <div class="mono" style="font-size: 14px; color: #4cd57e">2</div>
+      <div style="font-size: 19px; font-weight: 600; color: #e9edf0; margin-top: 6px">Build the measurement</div>
+      <div style="font-size: 14px; color: #9aa5ad; margin-top: 4px; line-height: 1.4">If the metric does not exist, that is ticket one.</div>
+    </div>
+    <div style="background: #171d23; border-radius: 10px; padding: 18px 22px">
+      <div class="mono" style="font-size: 14px; color: #4cd57e">3</div>
+      <div style="font-size: 19px; font-weight: 600; color: #e9edf0; margin-top: 6px">Draw the graph</div>
+      <div style="font-size: 14px; color: #9aa5ad; margin-top: 4px; line-height: 1.4">Known stages in the drawing, judgment in the nodes.</div>
+    </div>
+    <div style="background: #171d23; border-radius: 10px; padding: 18px 22px">
+      <div class="mono" style="font-size: 14px; color: #4cd57e">4</div>
+      <div style="font-size: 19px; font-weight: 600; color: #e9edf0; margin-top: 6px">Make the gates mechanical</div>
+      <div style="font-size: 14px; color: #9aa5ad; margin-top: 4px; line-height: 1.4">Tests, review scores, counts. Not vibes.</div>
+    </div>
+    <div style="background: #171d23; border-radius: 10px; padding: 18px 22px">
+      <div class="mono" style="font-size: 14px; color: #4cd57e">5</div>
+      <div style="font-size: 19px; font-weight: 600; color: #e9edf0; margin-top: 6px">Define done</div>
+      <div style="font-size: 14px; color: #9aa5ad; margin-top: 4px; line-height: 1.4">Before the run, in writing, checkable by a machine.</div>
+    </div>
+    <div style="background: #171d23; border-radius: 10px; padding: 18px 22px">
+      <div class="mono" style="font-size: 14px; color: #4cd57e">6</div>
+      <div style="font-size: 19px; font-weight: 600; color: #e9edf0; margin-top: 6px">Let it march</div>
+      <div style="font-size: 14px; color: #9aa5ad; margin-top: 4px; line-height: 1.4">Watch it, then encode what it teaches.</div>
+    </div>
+  </div>
+  <div style="background: #14211a; border-radius: 10px; padding: 20px 26px; display: flex; align-items: center; justify-content: space-between; gap: 20px">
+    <div style="font-size: 18px; color: #dfe6ea; line-height: 1.45">Where it stands: qa at zero blocked, epic to main pending human merge. The loop is still finding.</div>
+    <div class="mono" style="font-size: 13px; color: #4cd57e; white-space: nowrap">CSI-2389 · 29 PRs · 33 &rarr; 0</div>
+  </div>
+  <div class="mono" style="position: absolute; right: 32px; bottom: 20px; font-size: 12px; color: #5b656d">16 / 16</div>
+</div>
+</x-dc>
+</body>
+</html>

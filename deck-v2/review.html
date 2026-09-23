@@ -1,0 +1,73 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Running in Circles review</title>
+<style>
+  body { margin: 0; background: #06090b; font-family: ui-monospace, monospace; color: #9aa5ad; overflow: hidden; }
+  .bar { height: 44px; display: flex; align-items: center; justify-content: center; gap: 24px; font-size: 13px; }
+  .bar span { color: #dfe6ea; }
+  .stage { position: relative; display: flex; align-items: center; justify-content: center; height: calc(100vh - 44px); }
+  iframe { width: 1280px; height: 720px; border: 1px solid #2a323a; border-radius: 6px; background: #101418; transform-origin: center center; }
+  .nav { position: fixed; top: 50%; transform: translateY(-50%); width: 72px; height: 120px; border: 1px solid #2a323a; border-radius: 10px; background: #171d23; color: #e9edf0; font-size: 40px; line-height: 1; cursor: pointer; z-index: 10; display: flex; align-items: center; justify-content: center; user-select: none; }
+  .nav:hover { background: #232a31; }
+  .nav:active { background: #2a323a; }
+  #prev { left: 12px; }
+  #next { right: 12px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <span id="counter"></span>
+  <span id="name"></span>
+  <div>click the side arrows, or press &larr; &rarr;</div>
+</div>
+<div class="stage"><iframe id="frame" scrolling="no" tabindex="-1"></iframe></div>
+<button class="nav" id="prev" type="button">&#8249;</button>
+<button class="nav" id="next" type="button">&#8250;</button>
+<script>
+  var slides = [
+    "Main.dc.html",
+    "S02-YouAreTheLoop.dc.html",
+    "S08-WhatAGraphIs.dc.html",
+    "S09-WhenToGraph.dc.html",
+    "S10-WhenNotToGraph.dc.html",
+    "S11-GraphPractices.dc.html",
+    "S12-OurProblem.dc.html",
+    "S13-TheDesign.dc.html",
+    "S14-StepZero.dc.html",
+    "S15-TheMarch.dc.html",
+    "S16-Gotchas.dc.html",
+    "S17-Close.dc.html"
+  ];
+  var i = 0;
+  var frame = document.getElementById("frame");
+  function fit() {
+    var w = window.innerWidth - 180, h = window.innerHeight - 60;
+    var s = Math.min(w / 1280, h / 720, 1.4);
+    frame.style.transform = "scale(" + s + ")";
+  }
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    frame.src = slides[i];
+    document.getElementById("counter").textContent = (i + 1) + " / " + slides.length;
+    document.getElementById("name").textContent = slides[i];
+    window.focus();
+    document.body.focus();
+  }
+  document.getElementById("prev").addEventListener("click", function () { show(i - 1); this.blur(); });
+  document.getElementById("next").addEventListener("click", function () { show(i + 1); this.blur(); });
+  frame.addEventListener("load", function () { window.focus(); });
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { show(i + 1); e.preventDefault(); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { show(i - 1); e.preventDefault(); }
+    else if (e.key === "Home") { show(0); }
+    else if (e.key === "End") { show(slides.length - 1); }
+    else if (e.key === "f") { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
+  });
+  window.addEventListener("resize", fit);
+  fit();
+  show(0);
+</script>
+</body>
+</html>
